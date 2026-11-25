@@ -1,0 +1,50 @@
+{
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "peak_vram_mb": 1068.8,
+  "extraction": {
+    "total_files": 7,
+    "name_exact_matches": 7,
+    "email_exact_matches": 7,
+    "gpa_mae": 0.0,
+    "internship_months_mae": 0.0
+  },
+  "ablation": [
+    {
+      "strategy": "TF-IDF Baseline",
+      "ndcg_at_3": 0.9161,
+      "ndcg_at_5": 0.919,
+      "mrr": 0.8333,
+      "precision_at_3": 0.4444,
+      "spearman_rho": 0.7857,
+      "avg_latency_ms": 8.2
+    },
+    {
+      "strategy": "BM25+ (Proof-Weighted)",
+      "ndcg_at_3": 0.978,
+      "ndcg_at_5": 0.9788,
+      "mrr": 1.0,
+      "precision_at_3": 0.4444,
+      "spearman_rho": 0.75,
+      "avg_latency_ms": 2.2
+    },
+    {
+      "strategy": "Bullet MaxSim (Bi-Encoder)",
+      "ndcg_at_3": 0.9575,
+      "ndcg_at_5": 0.9593,
+      "mrr": 1.0,
+      "precision_at_3": 0.4444,
+      "spearman_rho": 0.6667,
+      "avg_latency_ms": 65.5
+    },
+    {
+      "strategy": "Hybrid + Multi-Passage Reranker",
+      "ndcg_at_3": 1.0,
+      "ndcg_at_5": 0.9983,
+      "mrr": 1.0,
+      "precision_at_3": 0.4444,
+      "spearman_rho": 0.7738,
+      "avg_latency_ms": 567.1
+    }
+  ]
+}

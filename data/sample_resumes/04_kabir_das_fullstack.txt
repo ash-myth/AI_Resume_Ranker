@@ -1,0 +1,25 @@
+Kabir Das
+Gurugram, India
++91-9876501234 | kabir.das@example.dev | github.com/kabir-das
+
+SUMMARY
+Full-Stack Software Engineer focused on responsive frontend interfaces and Node.js backend services.
+
+EXPERIENCE
+Web Development Intern | PixelRoute Digital | Jun 2025 – Jul 2025
+- Built responsive frontend views using Angular, React.js, TypeScript, and Tailwind CSS
+- Implemented REST API endpoints with Node.js, Express, MongoDB, and MySQL
+
+PROJECTS
+Campus Portal Full-Stack App | React, Node.js, MongoDB, REST API
+- Built authentication, role-based access control, and interactive student course registration UI
+
+E-Commerce Storefront | Next.js, TypeScript, PostgreSQL, Docker
+- Implemented cart state management and Stripe checkout webhook handler
+
+EDUCATION
+Delhi Technological University | 2022 – 2026
+B.Tech Software Engineering | CGPA: 7.85
+
+SKILLS
+JavaScript, TypeScript, React, Angular, Next.js, Node.js, HTML, CSS, MongoDB, MySQL, PostgreSQL, Docker, Git

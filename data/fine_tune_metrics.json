@@ -1,0 +1,28 @@
+{
+  "base_model": "BAAI/bge-small-en-v1.5",
+  "gpu_count": 2,
+  "train_triplets": 3217,
+  "epochs": 3,
+  "batch_size": 32,
+  "learning_rate": 2e-05,
+  "baseline": {
+    "fit_roc_auc": 0.5384,
+    "fit_pr_auc": 0.3714,
+    "good_vs_nofit_margin": 0.009,
+    "ranking_ndcg_at_5": 0.5149,
+    "ranking_mrr": 0.4665,
+    "netsol_spearman_rho": -0.1334,
+    "test_pairs": 1315,
+    "netsol_val_pairs": 153
+  },
+  "fine_tuned": {
+    "fit_roc_auc": 0.7047,
+    "fit_pr_auc": 0.5173,
+    "good_vs_nofit_margin": 0.1003,
+    "ranking_ndcg_at_5": 0.6072,
+    "ranking_mrr": 0.5235,
+    "netsol_spearman_rho": -0.0144,
+    "test_pairs": 1315,
+    "netsol_val_pairs": 153
+  }
+}

@@ -1,0 +1,40 @@
+Arjun Mehta
+Bengaluru, India
++91-9810011223 | arjun.mehta@example.dev | github.com/arjun-mehta | linkedin.com/in/arjun-mehta
+
+EDUCATION
+National Institute of Technology, Surathkal | Jul 2023 – Jul 2027
+B.Tech in Computer Science (Data Science), CGPA: 8.92
+
+TECHNICAL SKILLS
+Languages: Python, SQL, C++
+ML & AI: Scikit-learn, XGBoost, TensorFlow, FAISS, Sentence-Transformers, HuggingFace, LangChain, RAG
+Data: Pandas, NumPy, Matplotlib, Seaborn, Power BI
+MLOps & Tools: FastAPI, Docker, Streamlit, LangSmith, Git, GitHub Actions, Whisper, Microsoft Azure
+
+PROJECTS & DEPLOYMENTS
+Cross-Lingual Lecture RAG Assistant [GitHub] [Live]
+Python, FastAPI, FAISS, LangSmith, Docker, Whisper, Sentence-Transformers
+- Transcribed 38 ML lectures into 17,619 timestamped chunks via Whisper; enabled semantic search with exact video and timestamp citations
+- Two-stage retrieval — FAISS (384D embeddings) + CrossEncoder reranking with context expansion — achieved 80% Hit@3; tuned k from 20 to 10 after profiling reranker latency bottleneck
+- FastAPI + LangSmith tracing across all stages; p95 839ms (retrieve 41ms, rerank 93ms, LLM 707ms); Dockerized on HF Spaces with GitHub Actions CI gating on Hit@3 regression
+
+AutoEDA Pro — Automated EDA & AutoML Platform [GitHub] [Live]
+Python, Pandas, Scikit-learn, Streamlit, Groq API
+- Benchmarks 6 sklearn models (LR, Ridge, DT, RF, GB, KNN) with auto-detected task routing (R2/RMSE or Acc/F1) and 0-100 data quality scoring flagging leakage candidates
+- Validated on tabular benchmarks with 73.7% accuracy and automated ReportLab PDF export
+
+PROFESSIONAL EXPERIENCE
+NLP Intern | HealthStack AI Pvt. Ltd. | Jun 2026 – Present
+- Engineered multi-tenant FastAPI webhook platform and built pdfplumber + PyMuPDF pipeline parsing 455+ inpatient billing PDFs across 6 auto-classified layout schemas
+- Implemented stacked-font OCR artifact repair mapped to unified healthcare schema with confidence scoring
+
+Data Science Intern (Remote) | UrbanMetrics Labs | Jun 2025 – Jul 2025
+- Built time-series regression pipeline over 2,081 daily records with lag features, rolling averages, and log transforms; benchmarked 4 models (Ridge, Lasso, RF, XGBoost) — best R2 0.87, MAE 22.14 via GridSearchCV with 5-fold TimeSeriesSplit
+- Surfaced 96% of hazardous AQI threshold exceedances via EDA, correlation matrices, and time-series decomposition; 6-class categorization achieved 83% accuracy on held-out data
+
+RESEARCH & CERTIFICATIONS
+- Bridging Drug Discovery and Public Health: AI-Driven Web Platform - ICAICCIT 2025 (IEEE)
+- Microsoft Certified: Azure Data Scientist Associate
+- Microsoft Certified: Azure AI Fundamentals
+- Oracle AI Foundations & Vector Search

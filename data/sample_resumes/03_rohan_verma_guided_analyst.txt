@@ -1,0 +1,36 @@
+Rohan Verma
++91-9811044556 | rohan.verma@example.dev | linkedin.com/in/rohan-verma
+
+PROFILE SUMMARY
+Enthusiastic and motivated computer science student specializing in Cloud Computing with a strong foundation in data analysis, Python scripting, and cloud technologies. Experienced in analyzing large datasets, building machine learning models, regression, classification, EDA, statistics, probability, model evaluation, and creating visual dashboards using Excel, Power BI, and Tableau. Knowledge of supervised learning, data wrangling, and ETL processes.
+
+WORK EXPERIENCE
+IBM SkillsBuild Summer Internship Program with CSRBOX – Data Analytics Intern
+June 2024 – August 2024
+- Designed an interactive dashboard using Pandas and Seaborn to analyze road accident datasets
+- Applied data wrangling, exploratory data analysis, and visualization to derive trends
+- Practiced Tableau and Power BI dashboarding fundamentals
+
+PROJECTS
+Maternal Risk Classification Using Machine Learning
+- Applied Random Forest algorithm along with 5 other models to classify maternal health risks
+- Performed data preprocessing and visualization using Excel and Python
+- Tools Used: Scikit-learn, Pandas, Matplotlib
+
+Cloud-Based Bus Pass Booking System
+- Developed a full-stack web application for digital bus pass booking with QR code generation
+- Built with Flask, SQLite, and PostgreSQL
+
+SKILLS
+Data Analysis: Python, Pandas, NumPy, Excel, Power BI, Tableau, Statistics, Probability, Regression, Classification, Model Evaluation
+Visualization: Matplotlib, Seaborn
+Programming: Python, C, SQL
+Cloud: Microsoft Azure (AI-900 certified)
+
+CERTIFICATIONS
+- Microsoft Certified: Azure AI Fundamentals (AI-900)
+- Oracle Certified: AI Vector Search Foundations
+
+EDUCATION
+Institute of Technology, Faridabad (2023 – 2027)
+B.Tech CSE (Cloud Computing)

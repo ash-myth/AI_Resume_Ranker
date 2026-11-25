@@ -1,137 +1,134 @@
-# Smart Resume Ranker
+# ResumeIQ — Domain-Agnostic Resume Intelligence & Hybrid Neural Ranking Engine
 
-Smart Resume Ranker is an end to end resume screening and ranking system. You provide a job description and upload multiple resumes. The system extracts relevant information, identifies skills, computes semantic similarity, evaluates candidate profile strength, and produces a sorted list of the best matches. It also provides visual explanations and skill gap insights for each candidate.
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![PyTorch CUDA](https://img.shields.io/badge/PyTorch-CUDA%2012.4-EE4C2C.svg)](https://pytorch.org/)
+[![Hugging Face Model](https://img.shields.io/badge/HF%20Model-ash--myth%2Fresumeiq--bge--small--v1-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-bge-small-v1)
+[![Tests](https://img.shields.io/badge/Pytest-13%20Passing-brightgreen.svg)]()
 
----
-
-## Demo Flow
-
-1. Upload resumes (PDF, DOCX, or TXT)
-2. Paste the job description
-3. System analyzes candidates
-4. Ranked results and visual insights are displayed
-5. Export the rankings to CSV if needed
+**ResumeIQ** is a domain-agnostic document intelligence and two-stage hybrid Information Retrieval (IR) engine for resume parsing and candidate ranking across arbitrary industries (Engineering, Cloud/DevOps, Data Science, Mechanical CAD/FEA, Finance, Operations). It pairs spatial PDF layout reconstruction (`PyMuPDF`), zero-shot open-vocabulary competency extraction (`GLiNER`), a contrastively fine-tuned bi-encoder (`ash-myth/resumeiq-bge-small-v1`), multi-passage cross-encoder reranking, and universal proof-tiered recruiter scoring behind FastAPI and Streamlit.
 
 ---
 
-## Features
-
-- Transformer based semantic matching with automatic fallback to TF IDF
-- Skill extraction using curated taxonomy and synonym mapping
-- Weighted scoring considering:
-  - JD similarity
-  - Skill coverage percentage
-  - Skill rarity score among applied candidates
-  - Experience duration
-  - Education qualification level
-  - Work or project recency
-  - CGPA if available
-- Interactive visualizations:
-  - Candidate leaderboard chart
-  - Skill match vs gap donut chart
-  - Candidate profile radar chart
-- Export final results to CSV
-
----
-
-## Project Structure
+## Architecture
 
 ```
-AI_Resume_Ranker
-│ app.py: Main Streamlit application
-│ README.md: Documentation
-│ requirements.txt: List of dependencies
-│ skill_db_relax_20.json: Extended skill dataset for mapping
-│ token_dist.json: Token distribution reference
-│
-├── core
-│ embedding.py: Embedding model and similarity scoring
-│ extract.py: Resume parsing and structured profile extraction
-│ ranking.py: Weighted scoring and candidate ranking logic
-│ skill_extractor.py: Skill detection, normalization, and synonym support
-│ utils.py: File readers and helper utility functions
-│ visuals.py: Visualization and chart generation utilities
-│
-└── models
-skills_taxonomy.txt: Core domain specific skill whitelist
+PDF / DOCX / TXT
+   │
+   ▼
+[1. Layout-Aware Ingestion]  (src/resumeiq/ingestion/)
+   ├─ PyMuPDF span bounding boxes & font hierarchy
+   ├─ Vertical gutter XY-cut column ordering (multi-column PDFs)
+   └─ Word-box line clustering & PDF icon-glyph sanitization
+   │
+   ▼
+[2. Open-Vocabulary Entity, Proof-Tiered Competency & Impact Extraction]  (src/resumeiq/extraction/)
+   ├─ Zero-shot GLiNER (urchade/gliner_small-v2.1): technical skills, tools/software, methodologies, certifications
+   ├─ Proof Tiering: 1.0x when demonstrated in Work/Projects/Certs vs. 0.45x Skills-list only
+   ├─ Universal Signals: Quantified Impact Density (%, $, x, ± tolerances, scale metrics) & Evidence Bullet Ratio
+   ├─ Compound sectioner, multi-semester SGPA averaging, Production vs. Guided-Training separation
+   └─ Opt-in LLM-Rubric Judge (0-3 domain-neutral rubric + verbatim quote verification via Groq / NVIDIA NIM)
+   │
+   ▼
+[3. Two-Stage Hybrid IR & Seniority Calibration]  (src/resumeiq/retrieval/, scoring/)
+   ├─ Stage 1: Proof-weighted BM25+  +  Requirement-to-Bullet MaxSim (ash-myth/resumeiq-bge-small-v1)
+   ├─ Semantic Skill Matching: Bi-Encoder cosine alignment (>= 0.78) bridging acronyms/synonyms
+   ├─ Fusion: Reciprocal Rank Fusion (RRF, k=60)
+   ├─ Stage 2: Multi-Passage Cross-Encoder Top-2 Pooling (device-aware: bge-reranker-base on CUDA, MiniLM on CPU)
+   └─ Domain-agnostic seniority calibration (intern_entry / mid_level / senior_lead)
+   │
+   ▼
+[4. Serving & Evaluation]  (src/resumeiq/api/, ui/, eval/)
+   ├─ FastAPI REST service (/health, /api/v1/parse, /api/v1/rank)
+   ├─ Streamlit ML Console (Score Attribution, Rank-Shift, Bullet Alignment, Telemetry)
+   └─ Offline IR Benchmark (NDCG@k, MRR, Spearman rho, Extraction Accuracy)
 ```
 
 ---
 
-## Installation
+## Contrastive Bi-Encoder Fine-Tuning (`ash-myth/resumeiq-bge-small-v1`)
+
+Fine-tuned from `BAAI/bge-small-en-v1.5` on Kaggle **2×T4 GPUs** via `torchrun` DDP using `MultipleNegativesRankingLoss` over **3,217 contrastive triplets** (including same-JD hard negatives and requirement-to-evidence chunks) curated from `cnamuangtoun/resume-job-description-fit` (`facehuggerapoorv/resume-jd-match`) and `netsol/resume-score-details` (`training/train_biencoder.py`):
+
+| Held-Out Evaluation Metric | Base `bge-small-en-v1.5` | Fine-Tuned `ash-myth/resumeiq-bge-small-v1` |
+| :--- | :---: | :---: |
+| Binary Fit ROC-AUC (`1,315` test pairs) | 0.5384 | **0.7047** (+0.1663) |
+| Binary Fit PR-AUC (`1,315` test pairs) | 0.3714 | **0.5173** (+0.1459) |
+| Good vs. No-Fit Cosine Separation Margin | 0.0090 | **0.1003** (11.1x) |
+| Simulated Cross-Domain Ranking NDCG@5 | 0.5149 | **0.6072** (+0.0923) |
+| Simulated Cross-Domain Ranking MRR | 0.4665 | **0.5235** (+0.0570) |
+| Netsol Continuous Score Spearman rho (`153` pairs) | -0.1334 | **-0.0144** (+0.1190) |
+
+---
+
+## Local Corpus Benchmark (NVIDIA RTX 3050 4GB VRAM, FP16)
+
+Evaluated on the 7-resume multi-domain sample corpus (`data/sample_resumes/`, spanning Data Science/NLP, Full-Stack Web, Mechanical Design CAD/FEA, Guided Analyst, and Non-Tech across 3 graded role queries):
+
+- **Peak CUDA VRAM**: `1068.8 MB`
+- **Extraction Accuracy**: Name Exact `7/7` | Email Exact `7/7` | University GPA MAE `0.000` | Internship Duration MAE `0.00` months
+
+| Strategy | NDCG@3 | NDCG@5 | MRR | Precision@3 | Spearman rho | Avg Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| TF-IDF Baseline | 0.9161 | 0.9190 | 0.8333 | 0.4444 | 0.7857 | 8.2 ms |
+| BM25+ (Proof-Weighted) | 0.9780 | 0.9788 | 1.0000 | 0.4444 | 0.7500 | 2.2 ms |
+| Bullet MaxSim (`ash-myth/resumeiq-bge-small-v1`) | 0.9575 | 0.9593 | 1.0000 | 0.4444 | 0.6667 | 65.5 ms |
+| **Hybrid + Multi-Passage Reranker** | **1.0000** | **0.9983** | **1.0000** | **0.4444** | **0.7738** | **567.1 ms** |
+
+---
+
+## Project Layout
 
 ```
-git clone https://github.com/ash-myth/AI_Resume_Ranker.git
-cd AI_Resume_Ranker
+├── app.py                              # Thin Streamlit entry point
+├── pyproject.toml                      # Package metadata, ruff & pytest config
+├── requirements.txt
+├── .env.example                        # Environment variable template
+├── data/
+│   ├── sample_resumes/                 # Self-contained multi-domain demo & benchmark corpus (7 resumes)
+│   ├── fine_tune_metrics.json          # Before/after contrastive fine-tuning evaluation metrics
+│   └── benchmark_results.json          # Latest local 4-strategy IR ablation snapshot
+├── training/
+│   ├── train_biencoder.py              # Kaggle 2xT4 DDP contrastive fine-tuning script
+│   ├── publish_hf.py                   # Local Hugging Face Hub uploader + model card generator
+│   └── kaggle_kernel/                  # Kaggle CLI kernel configuration
+├── src/resumeiq/
+│   ├── config.py                       # pydantic-settings config, device auto-routing & model defaults
+│   ├── schemas.py                      # Strict Pydantic v2 domain-agnostic data contracts
+│   ├── ingestion/                      # PyMuPDF spatial parser, DOCX parser, glyph cleaner
+│   ├── extraction/                     # GLiNER open-vocab extractor, sectioner, academics, experience, LLM-Rubric
+│   ├── retrieval/                      # GLiNER JD analyzer, BM25+, Bullet MaxSim, Multi-Passage Cross-Encoder
+│   ├── scoring/                        # Domain-agnostic recruiter-calibrated RRF ranker & attribution
+│   ├── api/                            # FastAPI REST backend
+│   ├── ui/                             # Modular views, Plotly interpretability charts, CSS
+│   └── eval/                           # NDCG/MRR/Spearman metrics, ground truth, CLI benchmark
+└── tests/                              # Self-contained unit & cross-domain integration tests
+```
+
+---
+
+## Setup & Usage
+
+```bash
 python -m venv .venv
+.venv\Scripts\activate      # or: source .venv/bin/activate
 
-# Windows
-.venv\Scripts\activate
+pip install -e ".[dev]"
+cp .env.example .env        # optionally set HF_TOKEN, GROQ_API_KEY, NVIDIA_API_KEY, KAGGLE_API_TOKEN
+```
 
-# macOS / Linux
-source .venv/bin/activate
-
-pip install -r requirements.txt
+### Run Streamlit Console
+```bash
 streamlit run app.py
 ```
 
----
+### Run FastAPI Service
+```bash
+uvicorn resumeiq.api.main:app --host 0.0.0.0 --port 8000
+```
 
-## How It Works
-
-1. Resume text is extracted from PDF, DOCX, or TXT files.
-2. Text is cleaned and standardized for consistent processing.
-3. Skills are identified using a curated skill taxonomy along with synonym mapping.
-4. The job description and each resume are converted into vector embeddings.
-   - If the transformer model is not available, TF IDF is used automatically.
-5. Each candidate receives separate sub scores for:
-   - JD semantic similarity
-   - Skill coverage percentage (skills required vs skills present)
-   - Skill rarity (unique or less common skills across the applicant set)
-   - Total experience duration
-   - Education qualification level
-   - Recency of latest project or work
-   - CGPA if detected
-6. All sub scores are normalized and combined using a weighted formula.
-7. Final scores determine the ranking order shown in the results.
-8. Interactive charts and candidate specific breakdowns are displayed for clarity.
-
----
-
-## Customization
-
-To modify or expand detected skills: ```models/skills_taxonomy.txt ```
-
-To change scoring weights: ```core/ranking.py```
-
-To adjust visualization styling: ```core/visuals.py```
-
----
-
-## Output Provided
-
-- Ranked candidate table with final score
-- Skill match and missing skill breakdown
-- Experience and education summaries
-- Skill coverage donut chart
-- Candidate profile radar chart
-- Leaderboard bar chart
-- Downloadable CSV of complete ranking results
-
-## 🖼️ Screenshots
-| Upload Resumes | Ranked Candidates | Candidate Insights | Candidate Analysis |
-|----------------|------------------|--------------------|--------------------|
-| ![Upload Page](assets/upload_page.png) | ![Ranked Results](assets/ranked_results.png) | ![Insights View](assets/insights.png) | ![Canditate Analysis](assets/canditate_analysis.png) |
-
-## Use Cases
-
-- HR recruitment pre-screening
-- Placement cell automation in universities
-- Internship applicant filtering
-- Technical project team selection
-- Large batch resume evaluation
-
-## License
-
-This project is intended for academic, research, and demonstration purposes.  
-You may modify and adapt it for institutional or personal workflows.
+### Run Tests, Linter, & Offline Benchmark
+```bash
+pytest -v
+ruff check src tests app.py training/train_biencoder.py training/publish_hf.py
+python -m resumeiq.eval.benchmark --json-out data/benchmark_results.json
+```

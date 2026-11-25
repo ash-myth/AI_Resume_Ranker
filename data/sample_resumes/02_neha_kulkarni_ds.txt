@@ -1,0 +1,31 @@
+Neha Kulkarni
+Pune, India
++91-9822033445 | neha.kulkarni@example.dev | github.com/neha-kulkarni | linkedin.com/in/neha-kulkarni
+
+EXPERIENCE
+Data Analyst Intern | FinPulse Analytics | Jun 2025 – Aug 2025
+- Built interactive E-commerce Sales Analysis Dashboard using Python and Power BI to track KPIs and revenue conversion
+- Analyzed campaign performance with SQL and BI tools; performed sentiment analysis on 12,000+ survey responses
+
+Data Science Intern | AquaSense Systems | Jun 2024 – Sep 2024
+- Conducted exploratory data analysis and feature engineering on water quality datasets to identify contamination patterns
+- Trained and tuned regression and classification models predicting water potability, achieving a 20% boost in accuracy
+
+EDUCATION
+Pune Institute of Computer Technology | 2022 – 2026
+B.Tech Computer Science (Data Science) | CGPA: 8.61
+
+PROJECTS
+Transformer Verse Summarizer | Python, Streamlit, NLP, HuggingFace, Transformers
+- Built a Streamlit NLP application summarizing long-form texts using HuggingFace transformer pipelines
+
+Signature Verification System | Python, TensorFlow, Keras, OpenCV, Deep Learning
+- Implemented CNN architecture distinguishing genuine signatures from forgeries, achieving 87% accuracy on held-out test split
+
+Customer Churn Prediction | Python, Scikit-learn, AWS, FastAPI
+- Deployed classification pipeline via FastAPI and Docker on AWS with feature engineering and hyperparameter tuning
+
+SKILLS
+Languages: Python, SQL, C++
+Data & ML: NumPy, Pandas, Matplotlib, Seaborn, Scikit-learn, TensorFlow, PyTorch, HuggingFace, Power BI
+Tools: FastAPI, Flask, Docker, AWS, Azure, Git

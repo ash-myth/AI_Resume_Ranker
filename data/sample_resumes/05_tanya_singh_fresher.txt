@@ -1,0 +1,20 @@
+Tanya Singh
+Noida, India
++91-9899011224 | tanya.singh@example.dev
+
+OBJECTIVE
+Aspiring Python Developer seeking an entry-level analytics internship.
+
+EDUCATION
+Amity University | 2023 – 2027
+B.Tech in Computer Science | CGPA: 7.45
+
+WORK EXPERIENCE
+Data Analytics Intern | SkillBridge Virtual | Jun 2024 – Aug 2024
+- Learned foundational data handling using Excel, Pandas, and Matplotlib on sample CSV files
+
+Content Writing Intern | EduReach Foundation | Sep 2024 – Oct 2024
+- Authored blog articles and edited social outreach newsletters
+
+SKILLS
+Python, C, SQL, Pandas, NumPy, Matplotlib, Excel, Power BI

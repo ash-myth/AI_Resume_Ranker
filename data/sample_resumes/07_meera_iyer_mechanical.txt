@@ -1,0 +1,27 @@
+Meera Iyer
+Pune, Maharashtra | meera.iyer@mechdesign.in | +91-9876501234
+
+EDUCATION
+B.E. in Mechanical Engineering, Pune Institute of Computer & Mechanical Engineering, 2020 - 2024
+CGPA: 8.72 / 10
+
+EXPERIENCE
+Mechanical Design Intern | Bharat Forge Precision Systems | Jan 2024 - Jun 2024
+- Modeled 18 automotive suspension bracket assemblies in SolidWorks and ran structural FEA stress simulations in ANSYS Workbench, cutting component mass by 14% while retaining a 2.4x safety factor.
+- Authored engineering drawings with ASME Y14.5 GD&T callouts and tolerance stack-up analysis, reducing assembly rework defects by 22% across 3 pilot batches.
+- Executed root cause failure analysis (DFMEA) and CNC fixture redesign with AutoCAD, lowering machining cycle time by 19%.
+
+PROJECTS
+Thermal Heat Exchanger CFD Optimization | SolidWorks, ANSYS Fluent, MATLAB
+- Simulated conjugate heat transfer across 12 baffle geometries in ANSYS Fluent, improving thermal dissipation efficiency by 16.5% at 0.4 MPa operating pressure.
+- Validated prototype dimensions using CMM metrology reports and Six Sigma capability indices (Cpk = 1.62).
+
+Autonomous Robotic Arm Gripper | CATIA V5, SolidWorks, Six Sigma
+- Designed a 4-DOF parallel jaw mechanism rated for 4.5 kg payload in CATIA V5 with gear-train fatigue checks.
+
+CERTIFICATIONS
+Certified SolidWorks Associate (CSWA)
+Six Sigma Green Belt
+
+SKILLS
+SolidWorks, ANSYS Workbench, ANSYS Fluent, AutoCAD, CATIA V5, GD&T, ASME Y14.5, FEA, CFD, DFMEA, MATLAB, Six Sigma, Root Cause Analysis
