@@ -1,0 +1,11 @@
+.venv/
+.git/
+.env
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+training/kaggle_output/
+training/kaggle_kernel/
+data/cache/
+*.log

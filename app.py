@@ -1,19 +1,24 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Literal
 
 import streamlit as st
 
-from resumeiq.config import PROJECT_ROOT, get_settings
-from resumeiq.eval.benchmark import BenchmarkSuiteResult, run_benchmark
-from resumeiq.extraction import extract_resume_profile
-from resumeiq.ingestion import parse_document
-from resumeiq.retrieval import analyze_jd
-from resumeiq.schemas import SeniorityTier
-from resumeiq.scoring import rank_candidates
-from resumeiq.ui.views import (
+_SRC_DIR = Path(__file__).resolve().parent / "src"
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+
+from resumeiq.config import PROJECT_ROOT, get_settings  # noqa: E402
+from resumeiq.eval.benchmark import BenchmarkSuiteResult, run_benchmark  # noqa: E402
+from resumeiq.extraction import extract_resume_profile  # noqa: E402
+from resumeiq.ingestion import parse_document  # noqa: E402
+from resumeiq.retrieval import analyze_jd  # noqa: E402
+from resumeiq.schemas import SeniorityTier  # noqa: E402
+from resumeiq.scoring import rank_candidates  # noqa: E402
+from resumeiq.ui.views import (  # noqa: E402
     render_compare_tab,
     render_eval_tab,
     render_inspector_tab,
