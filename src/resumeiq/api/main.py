@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -8,7 +9,7 @@ from pydantic import BaseModel
 from resumeiq import __version__
 from resumeiq.config import get_settings
 from resumeiq.extraction import extract_resume_profile
-from resumeiq.ingestion import parse_document
+from resumeiq.ingestion import IngestionMode, parse_document
 from resumeiq.retrieval import analyze_jd
 from resumeiq.schemas import (
     CandidateEvaluation,
@@ -69,11 +70,20 @@ def health() -> HealthResponse:
 async def parse_resume_endpoint(
     file: Annotated[UploadFile, File(...)],
     use_ner: Annotated[bool, Form()] = False,
+    ingestion_mode: Annotated[IngestionMode, Form()] = "auto",
+    use_vision_ocr: Annotated[bool, Form()] = False,
+    vision_model: Annotated[str | None, Form()] = None,
 ) -> ParsedResume:
     raw = await file.read()
     if not raw:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-    layout = parse_document(raw, filename=file.filename or "resume.pdf")
+    layout = parse_document(
+        raw,
+        filename=file.filename or "resume.pdf",
+        ingestion_mode=ingestion_mode,
+        use_vision_ocr=use_vision_ocr,
+        vision_model=vision_model,
+    )
     return extract_resume_profile(layout, use_ner=use_ner)
 
 
@@ -84,6 +94,9 @@ async def rank_resumes_endpoint(
     seniority_tier: Annotated[SeniorityTier | None, Form()] = None,
     use_cross_encoder: Annotated[bool, Form()] = True,
     llm_provider: Annotated[Literal["groq", "nvidia"] | None, Form()] = None,
+    ingestion_mode: Annotated[IngestionMode, Form()] = "auto",
+    use_vision_ocr: Annotated[bool, Form()] = False,
+    vision_model: Annotated[str | None, Form()] = None,
 ) -> RankResponse:
     if not job_description.strip():
         raise HTTPException(status_code=400, detail="job_description cannot be empty.")
@@ -91,12 +104,24 @@ async def rank_resumes_endpoint(
         raise HTTPException(status_code=400, detail="At least one resume file is required.")
 
     parsed: list[ParsedResume] = []
+    ingestion_ms = 0.0
+    extraction_ms = 0.0
     for f in files:
         raw = await f.read()
         if not raw:
             continue
-        layout = parse_document(raw, filename=f.filename or "resume.pdf")
+        t_ing0 = time.perf_counter()
+        layout = parse_document(
+            raw,
+            filename=f.filename or "resume.pdf",
+            ingestion_mode=ingestion_mode,
+            use_vision_ocr=use_vision_ocr,
+            vision_model=vision_model,
+        )
+        ingestion_ms += (time.perf_counter() - t_ing0) * 1000.0
+        t_ext0 = time.perf_counter()
         parsed.append(extract_resume_profile(layout, use_ner=False, llm_provider=llm_provider))
+        extraction_ms += (time.perf_counter() - t_ext0) * 1000.0
 
     if not parsed:
         raise HTTPException(status_code=400, detail="No readable resume files provided.")
@@ -107,6 +132,8 @@ async def rank_resumes_endpoint(
         job_spec,
         use_cross_encoder=use_cross_encoder,
         llm_provider=llm_provider,
+        ingestion_ms=ingestion_ms,
+        extraction_ms=extraction_ms,
     )
     return RankResponse(job_spec=job_spec, telemetry=telemetry, evaluations=evaluations)
 

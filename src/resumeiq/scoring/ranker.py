@@ -8,6 +8,7 @@ import numpy as np
 from resumeiq.config import get_settings
 from resumeiq.extraction.gliner_extractor import normalize_skill_key
 from resumeiq.extraction.llm_refiner import evaluate_with_llm_rubric
+from resumeiq.logging_utils import get_logger
 from resumeiq.retrieval.bi_encoder import SectionBiEncoder
 from resumeiq.retrieval.bm25 import score_bm25
 from resumeiq.retrieval.cross_encoder import NeuralReranker
@@ -19,6 +20,8 @@ from resumeiq.schemas import (
     SeniorityTier,
     TelemetrySnapshot,
 )
+
+logger = get_logger(__name__)
 
 # Uniform, domain-agnostic scoring weights calibrated purely by target seniority tier
 SENIORITY_WEIGHTS: dict[SeniorityTier, dict[str, float]] = {
@@ -119,6 +122,8 @@ def rank_candidates(
     weight_override: dict[str, float] | None = None,
     llm_provider: Literal["groq", "nvidia"] | None = None,
     top_k_llm_critique: int = 3,
+    ingestion_ms: float = 0.0,
+    extraction_ms: float = 0.0,
 ) -> tuple[list[CandidateEvaluation], TelemetrySnapshot]:
     """Execute domain-agnostic hybrid retrieval, multi-passage reranking, and universal scoring."""
     settings = get_settings()
@@ -128,6 +133,14 @@ def rank_candidates(
     if not resumes:
         return [], TelemetrySnapshot(device=device)
 
+    logger.info(
+        "[JD] tier=%s | must_have=%d | nice_to_have=%d | clauses=%d",
+        job_spec.seniority_tier,
+        len(job_spec.must_have_skills),
+        len(job_spec.nice_to_have_skills),
+        len(job_spec.requirement_clauses),
+    )
+
     t_ret0 = time.perf_counter()
     bm25_scores = score_bm25(resumes, job_spec.raw_text)
     bi_encoder = SectionBiEncoder(device=device)
@@ -135,6 +148,12 @@ def rank_candidates(
         resumes, job_spec.requirement_clauses or [job_spec.raw_text]
     )
     retrieval_ms = (time.perf_counter() - t_ret0) * 1000.0
+    logger.info(
+        "[RETRIEVE] Stage-1 BM25+ & Bullet MaxSim (%s) across %d candidate(s) (%.0f ms)",
+        bi_encoder.model_name,
+        len(resumes),
+        retrieval_ms,
+    )
 
     bm25_ranks = _ranks_from_scores(bm25_scores)
     bi_ranks = _ranks_from_scores(bi_scores)
@@ -154,6 +173,7 @@ def rank_candidates(
         ce_scores = bi_scores.copy()
         ce_model_name = "disabled"
     rerank_ms = (time.perf_counter() - t_rerank0) * 1000.0
+    logger.info("[RERANK] Stage-2 Cross-Encoder (%s) (%.0f ms)", ce_model_name, rerank_ms)
     ce_ranks = _ranks_from_scores(ce_scores)
 
     base_weights = dict(weight_override or SENIORITY_WEIGHTS[job_spec.seniority_tier])
@@ -244,7 +264,20 @@ def rank_candidates(
     evaluations.sort(key=lambda e: e.scores.final_score, reverse=True)
     for rank_idx, ev in enumerate(evaluations, start=1):
         ev.rank = rank_idx
+        logger.info(
+            "[RANK] #%d %s (%s) | final=%.1f%% ce=%.1f%% maxsim=%.1f%% skills=%d/%d (proven=%d)",
+            rank_idx,
+            ev.parsed_resume.candidate_name,
+            ev.parsed_resume.candidate_id,
+            ev.scores.final_score * 100,
+            ev.scores.cross_encoder_score * 100,
+            ev.scores.bi_encoder_sim * 100,
+            len(ev.matched_must_have),
+            len(job_spec.must_have_skills),
+            len(ev.proven_must_have),
+        )
         if llm_provider and rank_idx <= top_k_llm_critique:
+            logger.info("[RUBRIC] Evaluating #%d %s via %s", rank_idx, ev.parsed_resume.candidate_name, llm_provider)
             judgment = evaluate_with_llm_rubric(ev, job_spec, provider=llm_provider)
             if judgment:
                 ev.rubric_judgment = judgment
@@ -259,8 +292,10 @@ def rank_candidates(
         vram_peak_mb=vram_peak,
         bi_encoder_model=bi_encoder.model_name,
         cross_encoder_model=ce_model_name,
+        ingestion_ms=round(ingestion_ms, 1),
+        extraction_ms=round(extraction_ms, 1),
         retrieval_ms=round(retrieval_ms, 1),
         rerank_ms=round(rerank_ms, 1),
-        total_ms=round(total_ms, 1),
+        total_ms=round(total_ms + ingestion_ms + extraction_ms, 1),
     )
     return evaluations, telemetry

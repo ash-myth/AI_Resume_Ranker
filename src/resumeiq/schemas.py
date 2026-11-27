@@ -36,6 +36,7 @@ class DocumentLayout(BaseModel):
     max_font_size: float = 10.0
     page_count: int = 1
     is_multi_column: bool = False
+    extraction_method: str = "deterministic"
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -127,6 +128,7 @@ class ParsedResume(BaseModel):
     skills: list[SkillMatch] = Field(default_factory=list)
     recency_score: float = 0.7
     raw_text: str = ""
+    ingestion_source: str = "deterministic"
     parse_warnings: list[str] = Field(default_factory=list)
 
 

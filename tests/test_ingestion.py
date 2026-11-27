@@ -81,3 +81,125 @@ def test_pymupdf_splits_tight_two_column_gutter_without_row_fusion():
     assert layout.is_multi_column is True
     assert "WORK EXPERIENCE TECHNICAL SKILLS" not in layout.full_text
     assert layout.full_text.index("EDUCATION") < layout.full_text.index("TECHNICAL SKILLS")
+
+
+def test_markdown_to_layout_lines_preserves_headings_and_bullets():
+    from resumeiq.ingestion.vlm_ocr import markdown_to_layout_lines
+
+    md = (
+        "```markdown\n"
+        "# Priya Nair\n"
+        "priya@example.com\n"
+        "## EXPERIENCE\n"
+        "**Backend Intern** — 05/2024 - 08/2024\n"
+        "- Built **FastAPI** microservices reducing p95 latency by 35%.\n"
+        "```"
+    )
+    lines = markdown_to_layout_lines(md)
+    texts = [ln.text for ln in lines]
+    assert texts[0] == "Priya Nair"
+    assert lines[0].is_bold is True
+    assert lines[0].font_size >= 18.0
+    assert "EXPERIENCE" in texts
+    exp_line = next(ln for ln in lines if ln.text == "EXPERIENCE")
+    assert exp_line.is_bold is True
+    assert any(t.startswith("• Built FastAPI microservices") for t in texts)
+
+
+def test_auto_mode_skips_ocr_on_digital_pdf_and_upgrades_scanned_pdf(monkeypatch):
+    from resumeiq.ingestion import loader
+
+    calls: list[str] = []
+
+    def fake_ocr(raw_bytes: bytes, filename: str, vision_model: str | None = None):
+        from resumeiq.schemas import DocumentLayout, LayoutLine
+
+        calls.append(filename)
+        return DocumentLayout(
+            filename=filename,
+            full_text="Aarav Sharma\nEXPERIENCE\nML Engineer 01/2023 - 01/2025\nBuilt PyTorch pipelines.",
+            lines=[
+                LayoutLine(text="Aarav Sharma", x0=0, y0=0, x1=200, y1=18, font_size=18.0, is_bold=True),
+                LayoutLine(text="EXPERIENCE", x0=0, y0=25, x1=200, y1=38, font_size=13.0, is_bold=True),
+            ],
+            extraction_method="vision_ocr:llama-3.2-11b-vision-instruct",
+        )
+
+    monkeypatch.setattr(loader, "parse_with_vision_ocr", fake_ocr)
+
+    # 1. Clean digital PDF should NOT call Vision-OCR in auto mode
+    digital_doc = pymupdf.open()
+    p1 = digital_doc.new_page()
+    p1.insert_text((40, 60), "Rohan Verma\nrohan@example.com\nEXPERIENCE\nSoftware Engineer building Python APIs at Scale.", fontsize=11)
+    digital_bytes = digital_doc.tobytes()
+    digital_doc.close()
+
+    digital_layout = parse_document(digital_bytes, filename="digital.pdf", ingestion_mode="auto", use_vision_ocr=True)
+    assert calls == []
+    assert digital_layout.extraction_method == "deterministic"
+
+    # 2. Blank / scanned-like PDF (<40 chars) SHOULD auto-route to Vision-OCR
+    blank_doc = pymupdf.open()
+    blank_doc.new_page()
+    blank_bytes = blank_doc.tobytes()
+    blank_doc.close()
+
+    scanned_layout = parse_document(blank_bytes, filename="scanned.pdf", ingestion_mode="auto", use_vision_ocr=True)
+    assert calls == ["scanned.pdf"]
+    assert scanned_layout.extraction_method.startswith("vision_ocr:")
+    assert "Aarav Sharma" in scanned_layout.full_text
+
+
+def test_call_chat_with_retry_handles_rate_limit(monkeypatch):
+    from types import SimpleNamespace
+
+    import httpx
+    from openai import RateLimitError
+
+    from resumeiq.llm import client as llm_client
+
+    attempts = {"count": 0}
+    monkeypatch.setattr(llm_client.time, "sleep", lambda _s: None)
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            attempts["count"] += 1
+            if attempts["count"] < 2:
+                req = httpx.Request("POST", "https://integrate.api.nvidia.com/v1/chat/completions")
+                resp = httpx.Response(429, request=req, headers={"retry-after": "0.1"})
+                raise RateLimitError("Rate limited", response=resp, body=None)
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="OK OCR"))])
+
+    fake_openai = SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions()))
+    out = llm_client.call_chat_with_retry(
+        fake_openai,  # type: ignore[arg-type]
+        model="meta/llama-3.2-11b-vision-instruct",
+        messages=[{"role": "user", "content": "hi"}],
+        max_retries=2,
+    )
+    assert attempts["count"] == 2
+    assert out == "OK OCR"
+
+
+def test_image_upload_graceful_when_vision_disabled():
+    layout = parse_document(b"\x89PNG\r\n\x1a\n", filename="resume_scan.png", ingestion_mode="auto", use_vision_ocr=False)
+    assert layout.full_text == ""
+    assert any("Vision-OCR is disabled" in w for w in layout.warnings)
+
+
+def test_normalize_image_bytes_downscales_oversized_png():
+    import base64
+
+    from resumeiq.ingestion.vlm_ocr import _normalize_image_bytes
+
+    doc = pymupdf.open()
+    p = doc.new_page(width=2400, height=3200)
+    p.insert_text((100, 150), "Large Scanned Resume", fontsize=36)
+    huge_png = p.get_pixmap(dpi=100).tobytes("png")
+    doc.close()
+
+    b64, mime = _normalize_image_bytes(huge_png, filetype=".png", max_dim=1680)
+    assert mime == "image/jpeg"
+    decoded = pymupdf.open(stream=base64.b64decode(b64), filetype="jpeg")
+    assert max(decoded[0].rect.width, decoded[0].rect.height) <= 1680
+    decoded.close()

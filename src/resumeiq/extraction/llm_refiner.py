@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from resumeiq.config import get_settings
+from resumeiq.llm.client import call_chat_with_retry, resolve_openai_client
 from resumeiq.logging_utils import get_logger
 from resumeiq.schemas import CandidateEvaluation, JobSpec, RubricCriterion, RubricJudgment
 
@@ -25,22 +25,7 @@ class _RawRubricPayload(BaseModel):
 
 
 def _build_client(provider: Literal["groq", "nvidia"]):
-    from openai import OpenAI
-
-    settings = get_settings()
-    if provider == "groq":
-        if not settings.groq_api_key:
-            raise ValueError("GROQ_API_KEY is not configured in environment.")
-        return (
-            OpenAI(api_key=settings.groq_api_key, base_url="https://api.groq.com/openai/v1"),
-            "llama-3.3-70b-versatile",
-        )
-    if not settings.nvidia_api_key:
-        raise ValueError("NVIDIA_API_KEY is not configured in environment.")
-    return (
-        OpenAI(api_key=settings.nvidia_api_key, base_url="https://integrate.api.nvidia.com/v1"),
-        "meta/llama-3.1-70b-instruct",
-    )
+    return resolve_openai_client(provider, vision=False)
 
 
 def refine_low_confidence_name(
@@ -50,7 +35,8 @@ def refine_low_confidence_name(
     """Fallback structured extraction when layout + NER confidence is below threshold."""
     try:
         client, model = _build_client(provider)
-        resp = client.chat.completions.create(
+        content = call_chat_with_retry(
+            client,
             model=model,
             temperature=0.0,
             max_tokens=150,
@@ -63,7 +49,7 @@ def refine_low_confidence_name(
                 {"role": "user", "content": raw_header[:1200]},
             ],
         )
-        payload = json.loads(resp.choices[0].message.content or "{}")
+        payload = json.loads(content or "{}")
         patch = LLMProfilePatch.model_validate(payload)
         return patch.candidate_name
     except Exception as exc:
@@ -109,11 +95,14 @@ def evaluate_with_llm_rubric(
             "Return strict JSON: {\"criteria\": [{\"criterion\": str, \"score\": int, \"evidence_quote\": str}], \"summary\": str}. "
             "Every evidence_quote MUST be an exact verbatim quote copied from the resume text above."
         )
-        resp = client.chat.completions.create(
+        extra_body = {"chat_template_kwargs": {"enable_thinking": False}} if "nemotron" in model.lower() else None
+        content = call_chat_with_retry(
+            client,
             model=model,
             temperature=0.0,
-            max_tokens=450,
+            max_tokens=900,
             response_format={"type": "json_object"},
+            extra_body=extra_body,
             messages=[
                 {
                     "role": "system",
@@ -122,7 +111,7 @@ def evaluate_with_llm_rubric(
                 {"role": "user", "content": prompt},
             ],
         )
-        raw_obj = json.loads(resp.choices[0].message.content or "{}")
+        raw_obj = json.loads(content or "{}")
         parsed = _RawRubricPayload.model_validate(raw_obj)
         verified_criteria: list[RubricCriterion] = []
         total_pts = 0.0

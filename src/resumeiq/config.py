@@ -21,7 +21,19 @@ class Settings(BaseSettings):
     hf_token: str | None = Field(default=None, alias="HF_TOKEN")
     groq_api_key: str | None = Field(default=None, alias="GROQ_API_KEY")
     nvidia_api_key: str | None = Field(default=None, alias="NVIDIA_API_KEY")
+    nvidia_vision_model: str = Field(
+        default="nvidia/nemotron-3.5-super-vl-120b-a12b",
+        alias="NVIDIA_VISION_MODEL",
+    )
+    custom_llm_base_url: str | None = Field(default=None, alias="CUSTOM_LLM_BASE_URL")
+    custom_llm_api_key: str = Field(default="EMPTY", alias="CUSTOM_LLM_API_KEY")
+    custom_llm_model: str | None = Field(default=None, alias="CUSTOM_LLM_MODEL")
     kaggle_api_token: str | None = Field(default=None, alias="KAGGLE_API_TOKEN")
+
+    ocr_render_dpi: int = 150
+    ocr_max_pages: int = 4
+    ocr_max_retries: int = 3
+    ocr_request_timeout: float = 45.0
 
     device: Literal["auto", "cuda", "cpu"] = Field(default="auto", alias="RESUMEIQ_DEVICE")
     bi_encoder_model: str = Field(default="ash-myth/resumeiq-bge-small-v1", alias="RESUMEIQ_BI_ENCODER")

@@ -9,7 +9,21 @@ html, body, [class*="css"] {
     color: #E2E8F0;
 }
 
-header[data-testid="stHeader"] {
+header[data-testid="stHeader"],
+[data-testid="stToolbar"] {
+    background: transparent !important;
+    border-bottom: none !important;
+}
+
+[data-testid="stExpandSidebarButton"] {
+    display: flex !important;
+    visibility: visible !important;
+    color: #E2E8F0 !important;
+}
+
+[data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"],
+[data-testid="stDecoration"] {
     display: none !important;
 }
 

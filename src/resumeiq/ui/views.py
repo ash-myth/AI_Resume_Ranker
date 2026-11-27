@@ -12,6 +12,7 @@ def render_ranking_tab(
     evaluations: list[CandidateEvaluation],
     job_spec: JobSpec,
     telemetry: TelemetrySnapshot,
+    run_logs: list[str] | None = None,
 ) -> None:
     st.caption(
         f"Seniority: `{job_spec.seniority_tier}` | "
@@ -72,12 +73,17 @@ def render_ranking_tab(
         st.plotly_chart(plot_rank_shift(evaluations), width="stretch")
 
     with st.expander("Pipeline Inference & Hardware Telemetry"):
-        t1, t2, t3, t4, t5 = st.columns(5)
+        t1, t2, t3, t4, t5, t6 = st.columns(6)
         t1.metric("Device", telemetry.gpu_name or telemetry.device.upper())
         t2.metric("Peak VRAM", f"{telemetry.vram_peak_mb:.0f} MB")
-        t3.metric("Retrieval (BM25+ & MaxSim)", f"{telemetry.retrieval_ms:.0f} ms")
-        t4.metric("Multi-Passage Cross-Enc", f"{telemetry.rerank_ms:.0f} ms")
-        t5.metric("Total Ranking Time", f"{telemetry.total_ms:.0f} ms")
+        t3.metric("Ingestion (Parse / OCR)", f"{telemetry.ingestion_ms:.0f} ms")
+        t4.metric("Retrieval (BM25+ & MaxSim)", f"{telemetry.retrieval_ms:.0f} ms")
+        t5.metric("Multi-Passage Cross-Enc", f"{telemetry.rerank_ms:.0f} ms")
+        t6.metric("End-to-End Total", f"{telemetry.total_ms:.0f} ms")
+
+    if run_logs:
+        with st.expander("Pipeline Execution Logs (Summary)", expanded=False):
+            st.code("\n".join(run_logs), language="text")
 
 
 def render_inspector_tab(evaluations: list[CandidateEvaluation]) -> None:
@@ -95,7 +101,7 @@ def render_inspector_tab(evaluations: list[CandidateEvaluation]) -> None:
                 <div>
                     <h3 style="margin:0; color:#F8FAFC;">{r.candidate_name}</h3>
                     <div style="font-family:'JetBrains Mono', monospace; font-size:0.76rem; color:#64748B; margin-top:4px;">
-                        Source: {r.candidate_id} | Name resolver: {r.name_source} (conf={r.name_confidence:.2f})
+                        Source: {r.candidate_id} | Ingestion: {r.ingestion_source} | Name resolver: {r.name_source} (conf={r.name_confidence:.2f})
                     </div>
                 </div>
                 <div class="riq-pill">{ev.fit_tier} · {s.final_score:.1%}</div>
