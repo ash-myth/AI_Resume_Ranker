@@ -83,7 +83,7 @@ def test_resolve_target_url_priority(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_keepalive_already_awake_uses_domcontentloaded() -> None:
     clock = _FakeClock()
-    page = _FakePage(visible_selectors={"[data-testid='stAppViewContainer']"})
+    page = _FakePage(visible_selectors={"button:has-text('Run Extraction & Hybrid Ranking')"})
 
     status = keep_alive.run_keepalive_session(
         page,
@@ -106,7 +106,7 @@ def test_keepalive_wakes_sleeping_app_inside_iframe() -> None:
 
     def _wake_app() -> None:
         iframe.visible_selectors.clear()
-        page.visible_selectors.add("[data-testid='stAppViewContainer']")
+        page.visible_selectors.add("button:has-text('Run Extraction & Hybrid Ranking')")
 
     iframe.on_click_map["button:has-text('get this app back up')"] = _wake_app
 
@@ -121,6 +121,25 @@ def test_keepalive_wakes_sleeping_app_inside_iframe() -> None:
 
     assert status == "woken"
     assert clock.sleeps == [5.0]
+
+
+def test_keepalive_st_exception_fails_even_if_container_exists(tmp_path: Path) -> None:
+    clock = _FakeClock()
+    page = _FakePage(
+        visible_selectors={"[data-testid='stAppViewContainer']", "[data-testid='stException']"}
+    )
+    shot_path = str(tmp_path / "st_exception.png")
+
+    with pytest.raises(RuntimeError, match="error banner"):
+        keep_alive.run_keepalive_session(
+            page,
+            "https://example.streamlit.app/",
+            screenshot_path=shot_path,
+            monotonic_fn=clock.monotonic,
+            sleep_fn=clock.sleep,
+        )
+
+    assert page.screenshots == [shot_path]
 
 
 def test_keepalive_error_banner_captures_screenshot(tmp_path: Path) -> None:

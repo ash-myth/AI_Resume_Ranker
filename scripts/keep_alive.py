@@ -26,12 +26,13 @@ WAKE_BUTTON_SELECTORS: tuple[str, ...] = (
 )
 
 APP_READY_SELECTORS: tuple[str, ...] = (
-    "[data-testid='stAppViewContainer']",
-    "[data-testid='stApp']",
+    "button:has-text('Run Extraction & Hybrid Ranking')",
+    "text=Pipeline Configuration",
     "text=ResumeIQ",
 )
 
 ERROR_SELECTORS: tuple[str, ...] = (
+    "[data-testid='stException']",
     "text=Error running app",
     "text=Oh no.",
 )
