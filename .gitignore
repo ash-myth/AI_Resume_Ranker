@@ -24,3 +24,4 @@ training/kaggle_output/
 .DS_Store
 Thumbs.db
 *.log
+keepalive_failure.png
