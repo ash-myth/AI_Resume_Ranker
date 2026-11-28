@@ -3,22 +3,24 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![PyTorch CUDA](https://img.shields.io/badge/PyTorch-CUDA%2012.4-EE4C2C.svg)](https://pytorch.org/)
 [![Hugging Face Model](https://img.shields.io/badge/HF%20Model-ash--myth%2Fresumeiq--bge--small--v1-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-bge-small-v1)
-[![Tests](https://img.shields.io/badge/Pytest-13%20Passing-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Pytest-26%20Passing-brightgreen.svg)]()
 
-**ResumeIQ** is a domain-agnostic document intelligence and two-stage hybrid Information Retrieval (IR) engine for resume parsing and candidate ranking across arbitrary industries (Engineering, Cloud/DevOps, Data Science, Mechanical CAD/FEA, Finance, Operations). It pairs spatial PDF layout reconstruction (`PyMuPDF`), zero-shot open-vocabulary competency extraction (`GLiNER`), a contrastively fine-tuned bi-encoder (`ash-myth/resumeiq-bge-small-v1`), multi-passage cross-encoder reranking, and universal proof-tiered recruiter scoring behind FastAPI and Streamlit.
+**ResumeIQ** is a domain-agnostic document intelligence and two-stage hybrid Information Retrieval (IR) engine for resume parsing and candidate ranking across arbitrary industries (Engineering, Cloud/DevOps, Data Science, Mechanical CAD/FEA, Finance, Operations). It combines **hybrid deterministic + Vision-LLM ingestion** (`PyMuPDF` spatial layout reconstruction + `NVIDIA NIM` Vision-OCR for scanned PDFs and resume images), zero-shot open-vocabulary competency extraction (`GLiNER`), a contrastively fine-tuned bi-encoder (`ash-myth/resumeiq-bge-small-v1`), multi-passage cross-encoder reranking, and universal proof-tiered recruiter scoring behind FastAPI and Streamlit.
 
 ---
 
 ## Architecture
 
 ```
-PDF / DOCX / TXT
+PDF / DOCX / TXT / PNG / JPG / WEBP
    │
    ▼
-[1. Layout-Aware Ingestion]  (src/resumeiq/ingestion/)
-   ├─ PyMuPDF span bounding boxes & font hierarchy
-   ├─ Vertical gutter XY-cut column ordering (multi-column PDFs)
-   └─ Word-box line clustering & PDF icon-glyph sanitization
+[1. Hybrid Layout-Aware & Vision-LLM Ingestion]  (src/resumeiq/ingestion/, llm/)
+   ├─ Smart Routing (auto / vision_ocr / deterministic):
+   │    ├─ Digital PDFs -> PyMuPDF span bounding boxes, XY-cut column ordering, word-box clustering & glyph sanitization
+   │    └─ Scanned PDFs (<40 chars) & Images -> NVIDIA NIM Vision-OCR (nemotron-3.5-super-vl-120b-a12b / nemotron-3-nano-omni-30b-a3b-reasoning)
+   ├─ Image Normalization: downscales/JPEG-compresses oversized pages (<=1680px), 1-image/request compliance
+   └─ Markdown-to-LayoutLine adapter preserving column reading order, headings, & bullets for downstream NLP
    │
    ▼
 [2. Open-Vocabulary Entity, Proof-Tiered Competency & Impact Extraction]  (src/resumeiq/extraction/)
@@ -26,7 +28,7 @@ PDF / DOCX / TXT
    ├─ Proof Tiering: 1.0x when demonstrated in Work/Projects/Certs vs. 0.45x Skills-list only
    ├─ Universal Signals: Quantified Impact Density (%, $, x, ± tolerances, scale metrics) & Evidence Bullet Ratio
    ├─ Compound sectioner, multi-semester SGPA averaging, Production vs. Guided-Training separation
-   └─ Opt-in LLM-Rubric Judge (0-3 domain-neutral rubric + verbatim quote verification via Groq / NVIDIA NIM)
+   └─ Opt-in LLM-Rubric Judge (0-3 domain-neutral rubric + verbatim quote verification via Groq GPT-OSS-120B / NVIDIA NIM Nemotron-3.5)
    │
    ▼
 [3. Two-Stage Hybrid IR & Seniority Calibration]  (src/resumeiq/retrieval/, scoring/)
@@ -37,11 +39,27 @@ PDF / DOCX / TXT
    └─ Domain-agnostic seniority calibration (intern_entry / mid_level / senior_lead)
    │
    ▼
-[4. Serving & Evaluation]  (src/resumeiq/api/, ui/, eval/)
-   ├─ FastAPI REST service (/health, /api/v1/parse, /api/v1/rank)
-   ├─ Streamlit ML Console (Score Attribution, Rank-Shift, Bullet Alignment, Telemetry)
-   └─ Offline IR Benchmark (NDCG@k, MRR, Spearman rho, Extraction Accuracy)
+[4. Serving, Observability & Evaluation]  (src/resumeiq/api/, ui/, eval/)
+   ├─ FastAPI REST service (/health, /api/v1/parse, /api/v1/rank with ingestion_mode & vision_model controls)
+   ├─ Streamlit ML Console (Score Attribution, Rank-Shift, Bullet Alignment, Telemetry, Pipeline Execution Logs)
+   ├─ Offline IR Benchmark (NDCG@k, MRR, Spearman rho, Extraction Accuracy)
+   └─ GitHub Actions Playwright keep-alive workflow (.github/workflows/keepalive.yml)
 ```
+
+---
+
+## Multimodal Vision-LLM Ingestion (`NVIDIA NIM`)
+
+Digital text PDFs run 100% locally via `PyMuPDF` in milliseconds, while scanned PDFs and image resumes (`PNG`, `JPG`, `JPEG`, `WEBP`) route through `src/resumeiq/ingestion/vlm_ocr.py` and `src/resumeiq/llm/client.py`:
+
+| Mode | Behavior |
+| :--- | :--- |
+| **`auto`** *(Default)* | Parses PDFs locally via PyMuPDF; automatically upgrades low-text/scanned PDFs (`< 40` extracted chars) and uploaded images to Vision-OCR when `NVIDIA_API_KEY` is configured. |
+| **`vision_ocr`** | Renders PDF pages (`150 DPI`, up to `ocr_max_pages=4`) or uploaded images directly to Vision-OCR, falling back cleanly to PyMuPDF if the API is unavailable. |
+| **`deterministic`** | Strict local `PyMuPDF` / `python-docx` / plain-text pipeline with zero external API calls. |
+
+- **Supported Vision-OCR Models (NVIDIA NIM)**: `nvidia/nemotron-3.5-super-vl-120b-a12b` *(default)* and `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` (plus configurable `CUSTOM_LLM_BASE_URL` for OpenAI-compatible VLM endpoints).
+- **Reliability Engineering**: Resizes/JPEG-compresses oversized images (`<= 1680px`), sets `enable_thinking=False` via `extra_body` so reasoning models do not exhaust token budgets before emitting OCR text, uses jittered exponential backoff on `429`/5xx errors, and converts reading-order Markdown back into styled `LayoutLine` objects (`markdown_to_layout_lines`) so downstream sectioning and GLiNER extraction work uniformly across PDFs and images.
 
 ---
 
@@ -83,6 +101,8 @@ Evaluated on the 7-resume multi-domain sample corpus (`data/sample_resumes/`, sp
 ├── pyproject.toml                      # Package metadata, ruff & pytest config
 ├── requirements.txt
 ├── .env.example                        # Environment variable template
+├── .github/workflows/keepalive.yml     # Playwright keep-alive cron for Streamlit Cloud
+├── scripts/keep_alive.py               # Headless Chromium session & wake-up script
 ├── data/
 │   ├── sample_resumes/                 # Self-contained multi-domain demo & benchmark corpus (7 resumes)
 │   ├── fine_tune_metrics.json          # Before/after contrastive fine-tuning evaluation metrics
@@ -93,15 +113,17 @@ Evaluated on the 7-resume multi-domain sample corpus (`data/sample_resumes/`, sp
 │   └── kaggle_kernel/                  # Kaggle CLI kernel configuration
 ├── src/resumeiq/
 │   ├── config.py                       # pydantic-settings config, device auto-routing & model defaults
+│   ├── logging_utils.py                # Structured pipeline logger & Streamlit run log capture
 │   ├── schemas.py                      # Strict Pydantic v2 domain-agnostic data contracts
-│   ├── ingestion/                      # PyMuPDF spatial parser, DOCX parser, glyph cleaner
+│   ├── llm/                            # OpenAI-compatible NIM/Groq/custom client with 429 retry
+│   ├── ingestion/                      # PyMuPDF spatial parser, NVIDIA NIM Vision-OCR, DOCX/TXT, cleaner
 │   ├── extraction/                     # GLiNER open-vocab extractor, sectioner, academics, experience, LLM-Rubric
 │   ├── retrieval/                      # GLiNER JD analyzer, BM25+, Bullet MaxSim, Multi-Passage Cross-Encoder
 │   ├── scoring/                        # Domain-agnostic recruiter-calibrated RRF ranker & attribution
 │   ├── api/                            # FastAPI REST backend
 │   ├── ui/                             # Modular views, Plotly interpretability charts, CSS
 │   └── eval/                           # NDCG/MRR/Spearman metrics, ground truth, CLI benchmark
-└── tests/                              # Self-contained unit & cross-domain integration tests
+└── tests/                              # Unit & cross-domain integration tests (incl. OCR & keep-alive)
 ```
 
 ---
@@ -113,7 +135,7 @@ python -m venv .venv
 .venv\Scripts\activate      # or: source .venv/bin/activate
 
 pip install -e ".[dev]"
-cp .env.example .env        # optionally set HF_TOKEN, GROQ_API_KEY, NVIDIA_API_KEY, KAGGLE_API_TOKEN
+cp .env.example .env        # set NVIDIA_API_KEY (Vision-OCR / NIM judge), GROQ_API_KEY, HF_TOKEN
 ```
 
 ### Run Streamlit Console
@@ -129,6 +151,6 @@ uvicorn resumeiq.api.main:app --host 0.0.0.0 --port 8000
 ### Run Tests, Linter, & Offline Benchmark
 ```bash
 pytest -v
-ruff check src tests app.py training/train_biencoder.py training/publish_hf.py
+ruff check src tests scripts
 python -m resumeiq.eval.benchmark --json-out data/benchmark_results.json
 ```
