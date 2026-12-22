@@ -21,7 +21,9 @@ htmlcov/
 
 data/cache/
 training/kaggle_output/
+training/kaggle_v4_output/
 .DS_Store
 Thumbs.db
 *.log
 keepalive_failure.png
+RESUMEIQ_STUDY_GUIDE.md

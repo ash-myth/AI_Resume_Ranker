@@ -7,6 +7,7 @@ import numpy as np
 from resumeiq.config import get_settings
 from resumeiq.extraction.gliner_extractor import normalize_skill_key
 from resumeiq.logging_utils import get_logger
+from resumeiq.retrieval.cache import get_embedding_cache
 from resumeiq.schemas import EvidenceBullet, ParsedResume, RequirementAlignment, SkillMatch
 
 logger = get_logger(__name__)
@@ -37,13 +38,19 @@ def _load_bi_encoder(model_name: str, fallback_name: str, device: str, use_fp16:
 class SectionBiEncoder:
     """ColBERT-inspired requirement-to-bullet late-interaction retriever & semantic skill matcher."""
 
-    def __init__(self, model_name: str | None = None, device: str | None = None) -> None:
+    def __init__(
+        self,
+        model_name: str | None = None,
+        device: str | None = None,
+        use_cache: bool = True,
+    ) -> None:
         settings = get_settings()
         self.model_name = model_name or settings.bi_encoder_model
         self.fallback_name = settings.fallback_bi_encoder_model
         self.device = device or settings.resolve_device()
         self.use_fp16 = settings.use_fp16
         self.skill_threshold = settings.semantic_skill_threshold
+        self.use_cache = use_cache
         self._model = None
 
     def _ensure_model(self):
@@ -87,13 +94,22 @@ class SectionBiEncoder:
             all_bullet_texts.extend(b.text for b in b_list)
             slices.append((start, len(all_bullet_texts)))
 
-        encoded = model.encode(
-            prefixed_reqs + all_bullet_texts,
-            batch_size=32,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
+        all_texts = prefixed_reqs + all_bullet_texts
+        if self.use_cache:
+            encoded = get_embedding_cache().get_or_encode(
+                model,
+                self.model_name,
+                all_texts,
+                batch_size=32,
+            )
+        else:
+            encoded = model.encode(
+                all_texts,
+                batch_size=32,
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
         req_vecs = encoded[: len(req_clauses)]
         bullet_vecs = encoded[len(req_clauses):]
 
@@ -181,13 +197,22 @@ class SectionBiEncoder:
             model = self._ensure_model()
             unresolved_names = [jd_skills[i] for i in unresolved_idx]
             cand_names = [s.canonical_name for s in cand_skills]
-            vecs = model.encode(
-                unresolved_names + cand_names,
-                batch_size=32,
-                normalize_embeddings=True,
-                convert_to_numpy=True,
-                show_progress_bar=False,
-            )
+            skill_texts = unresolved_names + cand_names
+            if self.use_cache:
+                vecs = get_embedding_cache().get_or_encode(
+                    model,
+                    self.model_name,
+                    skill_texts,
+                    batch_size=32,
+                )
+            else:
+                vecs = model.encode(
+                    skill_texts,
+                    batch_size=32,
+                    normalize_embeddings=True,
+                    convert_to_numpy=True,
+                    show_progress_bar=False,
+                )
             u_vecs = vecs[: len(unresolved_names)]
             c_vecs = vecs[len(unresolved_names):]
             sim_mat = np.dot(u_vecs, c_vecs.T)

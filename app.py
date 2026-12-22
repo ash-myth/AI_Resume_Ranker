@@ -244,6 +244,9 @@ if "evaluations" in st.session_state:
         render_compare_tab(evaluations)
     with tab_eval:
         bench_path = PROJECT_ROOT / "data" / "benchmark_results.json"
+        v4_path = PROJECT_ROOT / "data" / "eval_v4_metrics.json"
+        fairness_path = PROJECT_ROOT / "data" / "fairness_audit.json"
+        scaling_path = PROJECT_ROOT / "data" / "scaling_benchmark.json"
         bench_obj = None
         if st.button("Run Offline Benchmark on Sample Corpus"):
             with st.spinner("Running 4-strategy IR ablation..."):
@@ -251,4 +254,7 @@ if "evaluations" in st.session_state:
                 bench_path.write_text(json.dumps(bench_obj.model_dump(), indent=2), encoding="utf-8")
         elif bench_path.exists():
             bench_obj = BenchmarkSuiteResult.model_validate_json(bench_path.read_text(encoding="utf-8"))
-        render_eval_tab(bench_obj)
+        v4_obj = json.loads(v4_path.read_text(encoding="utf-8")) if v4_path.exists() else None
+        fair_obj = json.loads(fairness_path.read_text(encoding="utf-8")) if fairness_path.exists() else None
+        scale_obj = json.loads(scaling_path.read_text(encoding="utf-8")) if scaling_path.exists() else None
+        render_eval_tab(bench_obj, v4_metrics=v4_obj, fairness_data=fair_obj, scaling_data=scale_obj)

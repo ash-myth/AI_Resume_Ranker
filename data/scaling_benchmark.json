@@ -1,0 +1,52 @@
+{
+  "bi_encoder_model": "ash-myth/resumeiq-bge-small-v1",
+  "device": "cuda",
+  "sizes": [
+    10,
+    50,
+    100,
+    250
+  ],
+  "results": [
+    {
+      "pool_size": 10,
+      "cold_stage1_ms": 74.04,
+      "warm_stage1_ms": 4.13,
+      "speedup_x": 17.94,
+      "cached_vectors": 64,
+      "vector_memory_mb": 0.094,
+      "warm_cache_hits": 97,
+      "warm_cache_misses": 0
+    },
+    {
+      "pool_size": 50,
+      "cold_stage1_ms": 135.89,
+      "warm_stage1_ms": 16.88,
+      "speedup_x": 8.05,
+      "cached_vectors": 104,
+      "vector_memory_mb": 0.152,
+      "warm_cache_hits": 424,
+      "warm_cache_misses": 0
+    },
+    {
+      "pool_size": 100,
+      "cold_stage1_ms": 191.38,
+      "warm_stage1_ms": 29.42,
+      "speedup_x": 6.5,
+      "cached_vectors": 154,
+      "vector_memory_mb": 0.226,
+      "warm_cache_hits": 839,
+      "warm_cache_misses": 0
+    },
+    {
+      "pool_size": 250,
+      "cold_stage1_ms": 412.55,
+      "warm_stage1_ms": 64.97,
+      "speedup_x": 6.35,
+      "cached_vectors": 304,
+      "vector_memory_mb": 0.445,
+      "warm_cache_hits": 2080,
+      "warm_cache_misses": 0
+    }
+  ]
+}

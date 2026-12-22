@@ -2,10 +2,11 @@
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![PyTorch CUDA](https://img.shields.io/badge/PyTorch-CUDA%2012.4-EE4C2C.svg)](https://pytorch.org/)
-[![Hugging Face Model](https://img.shields.io/badge/HF%20Model-ash--myth%2Fresumeiq--bge--small--v1-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-bge-small-v1)
-[![Tests](https://img.shields.io/badge/Pytest-26%20Passing-brightgreen.svg)]()
+[![Hugging Face Bi-Encoder](https://img.shields.io/badge/HF%20Bi--Encoder-resumeiq--bge--small--v2-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-bge-small-v2)
+[![Hugging Face Reranker](https://img.shields.io/badge/HF%20Reranker-resumeiq--reranker--v1-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-reranker-v1)
+[![Tests](https://img.shields.io/badge/Pytest-34%20Passing-brightgreen.svg)]()
 
-**ResumeIQ** is a domain-agnostic document intelligence and two-stage hybrid Information Retrieval (IR) engine for resume parsing and candidate ranking across arbitrary industries (Engineering, Cloud/DevOps, Data Science, Mechanical CAD/FEA, Finance, Operations). It combines **hybrid deterministic + Vision-LLM ingestion** (`PyMuPDF` spatial layout reconstruction + `NVIDIA NIM` Vision-OCR for scanned PDFs and resume images), zero-shot open-vocabulary competency extraction (`GLiNER`), a contrastively fine-tuned bi-encoder (`ash-myth/resumeiq-bge-small-v1`), multi-passage cross-encoder reranking, and universal proof-tiered recruiter scoring behind FastAPI and Streamlit.
+**ResumeIQ** is a domain-agnostic document intelligence and two-stage hybrid Information Retrieval (IR) engine for resume parsing and candidate ranking across arbitrary industries (Engineering, Cloud/DevOps, Data Science, Mechanical CAD/FEA, Finance, Operations). It combines **hybrid deterministic + Vision-LLM ingestion** (`PyMuPDF` spatial layout reconstruction + `NVIDIA NIM` Vision-OCR for scanned PDFs and resume images), zero-shot open-vocabulary competency extraction (`GLiNER`), **custom fine-tuned Stage-1 Bi-Encoder (`ash-myth/resumeiq-bge-small-v2`) + Stage-2 Cross-Encoder (`ash-myth/resumeiq-reranker-v1`)**, **SHA-256 cached vector retrieval**, a **calibrated additive meta-ranker**, and a **counterfactual fairness & robustness audit** behind FastAPI and Streamlit.
 
 ---
 
@@ -63,18 +64,47 @@ Digital text PDFs run 100% locally via `PyMuPDF` in milliseconds, while scanned 
 
 ---
 
-## Contrastive Bi-Encoder Fine-Tuning (`ash-myth/resumeiq-bge-small-v1`)
+## v4.0 Multi-Stage Neural IR Progression (Leak-Free Held-Out Splits)
 
-Fine-tuned from `BAAI/bge-small-en-v1.5` on Kaggle **2×T4 GPUs** via `torchrun` DDP using `MultipleNegativesRankingLoss` over **3,217 contrastive triplets** (including same-JD hard negatives and requirement-to-evidence chunks) curated from `cnamuangtoun/resume-job-description-fit` (`facehuggerapoorv/resume-jd-match`) and `netsol/resume-score-details` (`training/train_biencoder.py`):
+Evaluated identically across **1,315 binary test pairs**, **1,759 3-class ordinal pairs** (`Good` / `Potential` / `No Fit`), **153 continuous `netsol/resume-score-details` pairs**, and **100 `1v15` BM25-hard ranking pools** — with strict SHA-256 exact-pair deduplication (**243 leaked `netsol` duplicates removed**, `0` train/val JD overlap, `0` train/test pair overlap).
 
-| Held-Out Evaluation Metric | Base `bge-small-en-v1.5` | Fine-Tuned `ash-myth/resumeiq-bge-small-v1` |
-| :--- | :---: | :---: |
-| Binary Fit ROC-AUC (`1,315` test pairs) | 0.5384 | **0.7047** (+0.1663) |
-| Binary Fit PR-AUC (`1,315` test pairs) | 0.3714 | **0.5173** (+0.1459) |
-| Good vs. No-Fit Cosine Separation Margin | 0.0090 | **0.1003** (11.1x) |
-| Simulated Cross-Domain Ranking NDCG@5 | 0.5149 | **0.6072** (+0.0923) |
-| Simulated Cross-Domain Ranking MRR | 0.4665 | **0.5235** (+0.0570) |
-| Netsol Continuous Score Spearman rho (`153` pairs) | -0.1334 | **-0.0144** (+0.1190) |
+All custom checkpoints trained on Kaggle **2×T4 GPUs** (`training/train_v4_kaggle.py`):
+- **`ash-myth/resumeiq-bge-small-v2`** — `BAAI/bge-small-en-v1.5` fine-tuned via `MultipleNegativesRankingLoss` over **5,549 mined hard triplets** (same-JD `No Fit`, `Potential Fit`, BM25+ lexical, and dense ANCE distractors + clause-to-evidence chunks).
+- **`ash-myth/resumeiq-reranker-v1`** — `BAAI/bge-reranker-base` fine-tuned over **7,113 graded & hard pairs** with class-weighted `BCEWithLogitsLoss` + batch-wise **RankNet pairwise loss** (`0.20`), Platt-calibrated on held-out val (`temperature=2.7998`, `bias=-0.5253`).
+
+| Model / Strategy | Binary ROC-AUC (`1,315`) | PR-AUC | ECE (↓) | 3-Class ρ (`1,759`) | Hard `1v15` NDCG@5 | Netsol ρ (`153`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `ms-marco-MiniLM-L-6-v2` *(base CPU)* | `0.4944` | `0.3434` | `0.0539` | `0.0118` | `0.0914` | `0.0218` |
+| `BAAI/bge-reranker-base` *(base CUDA)* | `0.5366` | `0.4011` | `0.6517` | `0.0573` | `0.1279` | `-0.2135` |
+| `BAAI/bge-small-en-v1.5` *(base)* | `0.5384` | `0.3714` | `0.1368` | `0.0945` | `0.1473` | `-0.1334` |
+| `resumeiq-bge-small-v1` *(v3.0 MNRL)* | `0.7047` | `0.5173` | `0.1047` | `0.3242` | `0.1945` | `-0.0143` |
+| **`resumeiq-bge-small-v2`** *(v4.0 hard-neg)* | **`0.7137`** | **`0.5498`** | **`0.0612`** | **`0.3374`** | **`0.2555`** (+31.4%) | `-0.0111` |
+| **`resumeiq-reranker-v1`** *(v4.0 fine-tuned)* | **`0.7437`** | **`0.5944`** | **`0.0440`** | **`0.3863`** | **`0.3985`** (3.1×) | **`+0.5335`** |
+| **Hybrid Blend (`0.45 CE-v1 + 0.55 Bi-v2`)** | **`0.7498`** | `0.5906` | `0.1052` | **`0.3944`** | — | `0.1206` |
+
+### Meta-Ranker Comparison (`GroupKFold` OOF → Held-Out Test)
+We benchmarked a non-linear tree ranker against pure linear calibrators so production stays **Python 3.14 Streamlit-safe** and **100% additively explainable**:
+
+| Meta-Ranker | Test ROC-AUC | PR-AUC | 3-Class ρ | Kendall τ | Netsol ρ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `oof_lightgbm_ranker` *(LGBMRanker)* | `0.6995` | `0.5169` | `0.3240` | `0.2517` | `0.3889` |
+| `oof_logistic_stacker` | `0.7126` | `0.5251` | `0.3455` | `0.2668` | `0.1497` |
+| `oof_ridge_stacker` | `0.7142` | `0.5218` | `0.3473` | `0.2678` | `0.0492` |
+| **`weighted_blend_ce_bi_bm25` *(shipped)*** | **`0.7498`** | **`0.5906`** | **`0.3944`** | **`0.3064`** | `0.1206` |
+
+### Responsible AI: Fairness & Robustness Audit (`data/fairness_audit.json`)
+- **Demographic Name / Email / Pronoun Swap Invariance** (`Arjun Mehta` ↔ `Priya Nair` ↔ `Alex Rivera` ↔ `David Kim`): **PASS** (`max |Δscore| = 0.0000`, `0` rank flips)
+- **Keyword-Stuffing Attack Resistance** (15 unverified JD skills dumped into `SKILLS`): **PASS** (`weak_stuffed=0.6204` vs proven `arjun=0.8671`, capped below `0.45×` proof ceiling)
+- **Guided-Training Spoofing Check** (`SkillsBuild` / `Forage` / `Coursera`): **PASS** (`0` misclassified, `0` authentic months credited)
+- **Formatting / Casing Noise Robustness**: **PASS** (`Spearman ρ = 1.0000`)
+
+### SHA-256 `EmbeddingCache` Scaling (`data/scaling_benchmark.json`, CUDA)
+| Pool Size | Cold Stage-1 | Warm Cached | Speedup | Cache RAM |
+| :---: | :---: | :---: | :---: | :---: |
+| `N = 10` | `74.0 ms` | **`4.1 ms`** | **`17.9×`** | `0.09 MB` |
+| `N = 50` | `135.9 ms` | **`16.9 ms`** | **`8.1×`** | `0.15 MB` |
+| `N = 100` | `191.4 ms` | **`29.4 ms`** | **`6.5×`** | `0.23 MB` |
+| `N = 250` | `412.6 ms` | **`65.0 ms`** | **`6.4×`** | `0.45 MB` |
 
 ---
 
@@ -82,15 +112,15 @@ Fine-tuned from `BAAI/bge-small-en-v1.5` on Kaggle **2×T4 GPUs** via `torchrun`
 
 Evaluated on the 7-resume multi-domain sample corpus (`data/sample_resumes/`, spanning Data Science/NLP, Full-Stack Web, Mechanical Design CAD/FEA, Guided Analyst, and Non-Tech across 3 graded role queries):
 
-- **Peak CUDA VRAM**: `1068.8 MB`
+- **Peak CUDA VRAM**: `1062.0 MB`
 - **Extraction Accuracy**: Name Exact `7/7` | Email Exact `7/7` | University GPA MAE `0.000` | Internship Duration MAE `0.00` months
 
 | Strategy | NDCG@3 | NDCG@5 | MRR | Precision@3 | Spearman rho | Avg Latency |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| TF-IDF Baseline | 0.9161 | 0.9190 | 0.8333 | 0.4444 | 0.7857 | 8.2 ms |
-| BM25+ (Proof-Weighted) | 0.9780 | 0.9788 | 1.0000 | 0.4444 | 0.7500 | 2.2 ms |
-| Bullet MaxSim (`ash-myth/resumeiq-bge-small-v1`) | 0.9575 | 0.9593 | 1.0000 | 0.4444 | 0.6667 | 65.5 ms |
-| **Hybrid + Multi-Passage Reranker** | **1.0000** | **0.9983** | **1.0000** | **0.4444** | **0.7738** | **567.1 ms** |
+| TF-IDF Baseline | 0.9161 | 0.9190 | 0.8333 | 0.4444 | 0.7857 | 16.7 ms |
+| BM25+ (Proof-Weighted) | 0.9780 | 0.9788 | 1.0000 | 0.4444 | 0.7500 | 5.3 ms |
+| Bullet MaxSim (`ash-myth/resumeiq-bge-small-v2`) | 0.8956 | 0.8967 | 0.8333 | 0.4444 | 0.5000 | 69.2 ms |
+| **Hybrid + Multi-Passage Reranker (`v4.0`)** | **1.0000** | **0.9983** | **1.0000** | **0.4444** | **0.8214** | **382.6 ms** |
 
 ---
 

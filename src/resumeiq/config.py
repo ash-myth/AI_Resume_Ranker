@@ -36,10 +36,10 @@ class Settings(BaseSettings):
     ocr_request_timeout: float = 45.0
 
     device: Literal["auto", "cuda", "cpu"] = Field(default="auto", alias="RESUMEIQ_DEVICE")
-    bi_encoder_model: str = Field(default="ash-myth/resumeiq-bge-small-v1", alias="RESUMEIQ_BI_ENCODER")
-    fallback_bi_encoder_model: str = "BAAI/bge-small-en-v1.5"
+    bi_encoder_model: str = Field(default="ash-myth/resumeiq-bge-small-v2", alias="RESUMEIQ_BI_ENCODER")
+    fallback_bi_encoder_model: str = "ash-myth/resumeiq-bge-small-v1"
     cross_encoder_model: str | None = Field(default=None, alias="RESUMEIQ_CROSS_ENCODER")
-    gpu_cross_encoder_model: str = "BAAI/bge-reranker-base"
+    gpu_cross_encoder_model: str = "ash-myth/resumeiq-reranker-v1"
     fast_cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     gliner_model: str = Field(default="urchade/gliner_small-v2.1", alias="RESUMEIQ_GLINER_MODEL")
     ner_model: str = Field(default="dslim/bert-base-NER", alias="RESUMEIQ_NER_MODEL")

@@ -1,0 +1,13 @@
+{
+  "id": "ashmitchatterjee/resumeiq-v4-0-distillation-suite",
+  "title": "ResumeIQ v4.0 Distillation Suite",
+  "code_file": "train_v4_kaggle.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

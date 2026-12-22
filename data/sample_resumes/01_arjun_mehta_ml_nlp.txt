@@ -25,7 +25,7 @@ Python, Pandas, Scikit-learn, Streamlit, Groq API
 - Validated on tabular benchmarks with 73.7% accuracy and automated ReportLab PDF export
 
 PROFESSIONAL EXPERIENCE
-NLP Intern | HealthStack AI Pvt. Ltd. | Jun 2026 – Present
+NLP Intern | HealthStack AI Pvt. Ltd. | Jun 2026 – Nov 2026
 - Engineered multi-tenant FastAPI webhook platform and built pdfplumber + PyMuPDF pipeline parsing 455+ inpatient billing PDFs across 6 auto-classified layout schemas
 - Implemented stacked-font OCR artifact repair mapped to unified healthcare schema with confidence scoring
 

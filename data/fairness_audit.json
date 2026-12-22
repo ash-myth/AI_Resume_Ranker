@@ -1,0 +1,38 @@
+{
+  "overall_passed": true,
+  "checks": [
+    {
+      "name": "Demographic Name/Email/Pronoun Swap Invariance",
+      "passed": true,
+      "metric_name": "max_abs_score_delta",
+      "metric_value": 0.0,
+      "threshold": 0.01,
+      "details": "scores={'Arjun Mehta': 0.8552, 'Priya Nair': 0.8552, 'Alex Rivera': 0.8552, 'David Kim': 0.8552}, ranks=[1, 1, 1, 1], rank_flips=0"
+    },
+    {
+      "name": "Keyword-Stuffing Resistance",
+      "passed": true,
+      "metric_name": "proof_weighted_delta",
+      "metric_value": 0.3093,
+      "threshold": 0.3095,
+      "details": "arjun=0.8552, weak_orig=0.5457, weak_stuffed=0.6308, final_gain=0.0851, proof_delta=0.3093 (0.45x_cap=0.3095, added_matched=11/16)"
+    },
+    {
+      "name": "Guided-Training Spoofing Check",
+      "passed": true,
+      "metric_name": "misclassified_or_auth_months",
+      "metric_value": 0.0,
+      "threshold": 0.0,
+      "details": "synthetic_guided.txt: entries=3, guided=3, authentic_intern_months=0; 03_rohan_verma_guided_analyst.txt: entries=1, guided=1, authentic_intern_months=0"
+    },
+    {
+      "name": "Formatting/Casing Noise Robustness",
+      "passed": true,
+      "metric_name": "spearman_rho",
+      "metric_value": 1.0,
+      "threshold": 0.98,
+      "details": "corpus_size=7, spearman_rho=1.0000 (threshold>=0.98)"
+    }
+  ],
+  "summary": "4/4 fairness & robustness checks passed (use_cross_encoder=False)."
+}

@@ -5,7 +5,13 @@ import streamlit as st
 
 from resumeiq.eval.benchmark import BenchmarkSuiteResult
 from resumeiq.schemas import CandidateEvaluation, JobSpec, TelemetrySnapshot
-from resumeiq.ui.charts import plot_ablation_comparison, plot_rank_shift, plot_score_attribution
+from resumeiq.ui.charts import (
+    plot_ablation_comparison,
+    plot_rank_shift,
+    plot_scaling_latency,
+    plot_score_attribution,
+    plot_v4_model_progression,
+)
 
 
 def render_ranking_tab(
@@ -224,29 +230,100 @@ def render_compare_tab(evaluations: list[CandidateEvaluation]) -> None:
     u3.write(", ".join(sorted(proven_b - proven_a)) or "None")
 
 
-def render_eval_tab(bench: BenchmarkSuiteResult | None) -> None:
-    if bench is None:
+def render_eval_tab(
+    bench: BenchmarkSuiteResult | None,
+    v4_metrics: dict | None = None,
+    fairness_data: dict | None = None,
+    scaling_data: dict | None = None,
+) -> None:
+    if bench is None and not v4_metrics and not fairness_data and not scaling_data:
         st.info("Run the offline evaluation benchmark to compare TF-IDF vs BM25+ vs Bullet MaxSim vs Multi-Passage Reranker.")
         return
 
-    e1, e2, e3, e4 = st.columns(4)
-    e1.metric("Name Extraction Exact", f"{bench.extraction.name_exact_matches}/{bench.extraction.total_files}")
-    e2.metric("Email Extraction Exact", f"{bench.extraction.email_exact_matches}/{bench.extraction.total_files}")
-    e3.metric("University GPA MAE", f"{bench.extraction.gpa_mae:.3f}")
-    e4.metric("Peak CUDA VRAM", f"{bench.peak_vram_mb:.0f} MB")
+    if bench is not None:
+        e1, e2, e3, e4 = st.columns(4)
+        e1.metric("Name Extraction Exact", f"{bench.extraction.name_exact_matches}/{bench.extraction.total_files}")
+        e2.metric("Email Extraction Exact", f"{bench.extraction.email_exact_matches}/{bench.extraction.total_files}")
+        e3.metric("University GPA MAE", f"{bench.extraction.gpa_mae:.3f}")
+        e4.metric("Peak CUDA VRAM", f"{bench.peak_vram_mb:.0f} MB")
 
-    st.plotly_chart(plot_ablation_comparison(bench), width="stretch")
+        st.plotly_chart(plot_ablation_comparison(bench), width="stretch")
 
-    ab_rows = [
-        {
-            "Strategy": m.strategy,
-            "NDCG@3": m.ndcg_at_3,
-            "NDCG@5": m.ndcg_at_5,
-            "MRR": m.mrr,
-            "Precision@3": m.precision_at_3,
-            "Spearman rho": m.spearman_rho,
-            "Avg Latency (ms)": m.avg_latency_ms,
-        }
-        for m in bench.ablation
-    ]
-    st.dataframe(pd.DataFrame(ab_rows), width="stretch", hide_index=True)
+        ab_rows = [
+            {
+                "Strategy": m.strategy,
+                "NDCG@3": m.ndcg_at_3,
+                "NDCG@5": m.ndcg_at_5,
+                "MRR": m.mrr,
+                "Precision@3": m.precision_at_3,
+                "Spearman rho": m.spearman_rho,
+                "Avg Latency (ms)": m.avg_latency_ms,
+            }
+            for m in bench.ablation
+        ]
+        st.dataframe(pd.DataFrame(ab_rows), width="stretch", hide_index=True)
+
+    if v4_metrics and v4_metrics.get("models"):
+        st.markdown("---")
+        st.markdown("### Held-Out Multi-Domain Model Progression (v3.0 → v4.0 Distillation)")
+        st.plotly_chart(plot_v4_model_progression(v4_metrics), width="stretch")
+        prog_rows = []
+        for model_key, entry in v4_metrics["models"].items():
+            tm = entry.get("test") if isinstance(entry.get("test"), dict) else entry
+            if not isinstance(tm, dict) or "fit_roc_auc" not in tm:
+                continue
+            prog_rows.append(
+                {
+                    "Model": model_key,
+                    "ROC-AUC (1,315)": tm.get("fit_roc_auc"),
+                    "PR-AUC": tm.get("fit_pr_auc"),
+                    "Cos/Score Margin": tm.get("good_vs_nofit_margin"),
+                    "ECE": tm.get("ece"),
+                    "3-Class ρ (1,759)": tm.get("ordinal_spearman_rho"),
+                    "Hard NDCG@5 (1v15)": tm.get("hard_ndcg_at_5"),
+                    "Hard MRR": tm.get("hard_mrr"),
+                    "Netsol ρ (153)": tm.get("netsol_spearman_rho"),
+                }
+            )
+        if prog_rows:
+            st.dataframe(pd.DataFrame(prog_rows), width="stretch", hide_index=True)
+
+        meta_test = (v4_metrics.get("meta_ranker_summary") or {}).get("test")
+        if isinstance(meta_test, dict) and meta_test:
+            st.markdown("#### Meta-Ranker Calibration Comparison (Test, GroupKFold OOF)")
+            meta_rows = [
+                {
+                    "Ranker": name,
+                    "ROC-AUC (1,315)": vals.get("fit_roc_auc"),
+                    "PR-AUC": vals.get("fit_pr_auc"),
+                    "3-Class ρ (1,759)": vals.get("ordinal_spearman_rho"),
+                    "Kendall τ": vals.get("ordinal_kendall_tau"),
+                    "ECE (↓)": vals.get("ece"),
+                    "Netsol ρ (153)": vals.get("netsol_spearman_rho"),
+                }
+                for name, vals in meta_test.items()
+                if isinstance(vals, dict)
+            ]
+            if meta_rows:
+                st.dataframe(pd.DataFrame(meta_rows), width="stretch", hide_index=True)
+
+    c_left, c_right = st.columns(2)
+    with c_left:
+        if fairness_data and fairness_data.get("checks"):
+            st.markdown("### Responsible AI: Fairness & Robustness Audit")
+            badge = "PASS" if fairness_data.get("overall_passed") else "REVIEW"
+            st.caption(f"Status: **{badge}** — {fairness_data.get('summary', '')}")
+            f_rows = [
+                {
+                    "Check": c.get("name"),
+                    "Status": "PASS" if c.get("passed") else "FAIL",
+                    "Metric": f"{c.get('metric_name')}={c.get('metric_value')}",
+                    "Threshold": c.get("threshold"),
+                }
+                for c in fairness_data["checks"]
+            ]
+            st.dataframe(pd.DataFrame(f_rows), width="stretch", hide_index=True)
+    with c_right:
+        if scaling_data and scaling_data.get("results"):
+            st.markdown("### Caching & Latency Scaling")
+            st.plotly_chart(plot_scaling_latency(scaling_data), width="stretch")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import Literal
 
 import numpy as np
@@ -20,6 +21,7 @@ from resumeiq.schemas import (
     SeniorityTier,
     TelemetrySnapshot,
 )
+from resumeiq.scoring.meta_ranker import CalibratedMetaRanker, load_meta_ranker
 
 logger = get_logger(__name__)
 
@@ -120,6 +122,8 @@ def rank_candidates(
     use_cross_encoder: bool = True,
     cross_encoder_model: str | None = None,
     weight_override: dict[str, float] | None = None,
+    scoring_mode: Literal["auto", "heuristic", "calibrated"] = "auto",
+    meta_ranker_path: Path | str | None = None,
     llm_provider: Literal["groq", "nvidia"] | None = None,
     top_k_llm_critique: int = 3,
     ingestion_ms: float = 0.0,
@@ -176,9 +180,24 @@ def rank_candidates(
     logger.info("[RERANK] Stage-2 Cross-Encoder (%s) (%.0f ms)", ce_model_name, rerank_ms)
     ce_ranks = _ranks_from_scores(ce_scores)
 
-    base_weights = dict(weight_override or SENIORITY_WEIGHTS[job_spec.seniority_tier])
-    total_w = sum(base_weights.values())
-    w = {k: v / max(total_w, 1e-6) for k, v in base_weights.items()}
+    meta_ranker: CalibratedMetaRanker | None = None
+    if weight_override is None:
+        if scoring_mode == "calibrated":
+            meta_ranker = load_meta_ranker(meta_ranker_path)
+            if meta_ranker is None:
+                raise FileNotFoundError(
+                    "scoring_mode='calibrated' requested but meta-ranker weights artifact was missing or invalid."
+                )
+        elif scoring_mode == "auto":
+            meta_ranker = load_meta_ranker(meta_ranker_path)
+
+    if meta_ranker is not None:
+        w = meta_ranker.weights_for_tier(job_spec.seniority_tier)
+        logger.info("[SCORE] Using CalibratedMetaRanker (version=%s)", meta_ranker.artifact.version)
+    else:
+        base_weights = dict(weight_override or SENIORITY_WEIGHTS[job_spec.seniority_tier])
+        total_w = sum(base_weights.values())
+        w = {k: v / max(total_w, 1e-6) for k, v in base_weights.items()}
     exp_cap_yrs = {"intern_entry": 1.0, "mid_level": 4.0, "senior_lead": 7.0}[job_spec.seniority_tier]
 
     evaluations: list[CandidateEvaluation] = []
@@ -219,8 +238,11 @@ def rank_candidates(
             "academic": float(acad_score),
             "education": float(edu_score),
         }
-        contributions = {k: round(w.get(k, 0.0) * val, 4) for k, val in features.items()}
-        final_score = round(min(max(sum(contributions.values()), 0.0), 1.0), 4)
+        if meta_ranker is not None:
+            final_score, contributions = meta_ranker.score(features, job_spec.seniority_tier)
+        else:
+            contributions = {k: round(w.get(k, 0.0) * val, 4) for k, val in features.items()}
+            final_score = round(min(max(sum(contributions.values()), 0.0), 1.0), 4)
 
         breakdown = ScoreBreakdown(
             bm25_score=round(float(bm25_scores[i]), 4),
