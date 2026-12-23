@@ -224,6 +224,33 @@
       "test_binary_pairs": 1315,
       "test_3class_pairs": 1759,
       "netsol_val_pairs": 153
+    },
+    "resumeiq_minilm_reranker_v1": {
+      "fit_roc_auc": 0.721,
+      "fit_pr_auc": 0.5304,
+      "good_vs_nofit_margin": 1.1338,
+      "ece": 0.0747,
+      "ordinal_spearman_rho": 0.3514,
+      "ordinal_kendall_tau": 0.2696,
+      "pairwise_acc": 0.6528,
+      "acc_good_gt_pot": 0.597,
+      "acc_pot_gt_no": 0.6567,
+      "acc_good_gt_no": 0.7048,
+      "netsol_spearman_rho": 0.7002,
+      "netsol_pearson_r": 0.6766,
+      "netsol_mae": 0.1408,
+      "hard_ndcg_at_5": 0.2436,
+      "hard_ndcg_at_10": 0.3568,
+      "hard_mrr": 0.2701,
+      "hard_recall_at_3": 0.29,
+      "ranking_ndcg_at_5": 0.6938,
+      "ranking_mrr": 0.6154,
+      "composite_score": 0.4962,
+      "calibration_temperature": 1.493,
+      "calibration_bias": -0.2071,
+      "test_binary_pairs": 1315,
+      "test_3class_pairs": 1759,
+      "netsol_val_pairs": 153
     }
   },
   "calibration": {
@@ -232,8 +259,8 @@
       "bias": -0.8612
     },
     "resumeiq-minilm-reranker-v1": {
-      "temperature": 10.5359,
-      "bias": -1.5589
+      "temperature": 1.493,
+      "bias": -0.2071
     },
     "resumeiq-reranker-v1": {
       "temperature": 2.7998,

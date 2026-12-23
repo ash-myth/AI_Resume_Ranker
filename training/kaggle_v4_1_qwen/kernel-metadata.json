@@ -1,0 +1,13 @@
+{
+  "id": "ashmitchatterjee/resumeiq-v4-1-qwen3b-reranker",
+  "title": "ResumeIQ v4.1 Qwen2.5-3B QLoRA Reranker",
+  "code_file": "train_v4_1_qwen.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

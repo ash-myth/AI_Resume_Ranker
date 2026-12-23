@@ -22,6 +22,7 @@ htmlcov/
 data/cache/
 training/kaggle_output/
 training/kaggle_v4_output/
+training/kaggle_v4_1_*_out/
 .DS_Store
 Thumbs.db
 *.log

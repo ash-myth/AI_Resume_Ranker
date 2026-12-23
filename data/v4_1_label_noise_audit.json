@@ -1,0 +1,11 @@
+{
+  "unique_pairs": 7993,
+  "conflicting_duplicate_pairs": 0,
+  "test_est_tokens_median": 2032,
+  "test_est_tokens_p90": 3170,
+  "test_pct_truncated_at_512": 99.9,
+  "test_pct_truncated_at_768": 98.6,
+  "test_pct_truncated_at_1024": 94.9,
+  "pure_tabular_lgb_roc_auc": 0.6146,
+  "feature_count": 17
+}

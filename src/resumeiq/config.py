@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     fallback_bi_encoder_model: str = "ash-myth/resumeiq-bge-small-v1"
     cross_encoder_model: str | None = Field(default=None, alias="RESUMEIQ_CROSS_ENCODER")
     gpu_cross_encoder_model: str = "ash-myth/resumeiq-reranker-v1"
-    fast_cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    fast_cross_encoder_model: str = "ash-myth/resumeiq-minilm-reranker-v1"
     gliner_model: str = Field(default="urchade/gliner_small-v2.1", alias="RESUMEIQ_GLINER_MODEL")
     ner_model: str = Field(default="dslim/bert-base-NER", alias="RESUMEIQ_NER_MODEL")
 

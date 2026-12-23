@@ -4,6 +4,8 @@
 [![PyTorch CUDA](https://img.shields.io/badge/PyTorch-CUDA%2012.4-EE4C2C.svg)](https://pytorch.org/)
 [![Hugging Face Bi-Encoder](https://img.shields.io/badge/HF%20Bi--Encoder-resumeiq--bge--small--v2-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-bge-small-v2)
 [![Hugging Face Reranker](https://img.shields.io/badge/HF%20Reranker-resumeiq--reranker--v1-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-reranker-v1)
+[![Hugging Face CPU Reranker](https://img.shields.io/badge/HF%20CPU%20Reranker-resumeiq--minilm--reranker--v1-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-minilm-reranker-v1)
+[![Hugging Face Qwen Reranker](https://img.shields.io/badge/HF%20LLM%20Reranker-resumeiq--qwen2.5--3b--reranker-FFD21E.svg)](https://huggingface.co/ash-myth/resumeiq-qwen2.5-3b-reranker)
 [![Tests](https://img.shields.io/badge/Pytest-34%20Passing-brightgreen.svg)]()
 
 **ResumeIQ** is a domain-agnostic document intelligence and two-stage hybrid Information Retrieval (IR) engine for resume parsing and candidate ranking across arbitrary industries (Engineering, Cloud/DevOps, Data Science, Mechanical CAD/FEA, Finance, Operations). It combines **hybrid deterministic + Vision-LLM ingestion** (`PyMuPDF` spatial layout reconstruction + `NVIDIA NIM` Vision-OCR for scanned PDFs and resume images), zero-shot open-vocabulary competency extraction (`GLiNER`), **custom fine-tuned Stage-1 Bi-Encoder (`ash-myth/resumeiq-bge-small-v2`) + Stage-2 Cross-Encoder (`ash-myth/resumeiq-reranker-v1`)**, **SHA-256 cached vector retrieval**, a **calibrated additive meta-ranker**, and a **counterfactual fairness & robustness audit** behind FastAPI and Streamlit.
@@ -79,8 +81,13 @@ All custom checkpoints trained on Kaggle **2×T4 GPUs** (`training/train_v4_kagg
 | `BAAI/bge-small-en-v1.5` *(base)* | `0.5384` | `0.3714` | `0.1368` | `0.0945` | `0.1473` | `-0.1334` |
 | `resumeiq-bge-small-v1` *(v3.0 MNRL)* | `0.7047` | `0.5173` | `0.1047` | `0.3242` | `0.1945` | `-0.0143` |
 | **`resumeiq-bge-small-v2`** *(v4.0 hard-neg)* | **`0.7137`** | **`0.5498`** | **`0.0612`** | **`0.3374`** | **`0.2555`** (+31.4%) | `-0.0111` |
+| **`resumeiq-minilm-reranker-v1`** *(22.7M CPU distilled)* | **`0.7210`** | **`0.5304`** | **`0.0747`** | **`0.3514`** | **`0.2436`** (2.7×) | **`+0.7002`** |
 | **`resumeiq-reranker-v1`** *(v4.0 fine-tuned)* | **`0.7437`** | **`0.5944`** | **`0.0440`** | **`0.3863`** | **`0.3985`** (3.1×) | **`+0.5335`** |
 | **Hybrid Blend (`0.45 CE-v1 + 0.55 Bi-v2`)** | **`0.7498`** | `0.5906` | `0.1052` | **`0.3944`** | — | `0.1206` |
+| **`resumeiq-qwen2.5-3b-reranker`** *(v4.1 QLoRA, 1024 tok)* | **`0.8189`** | **`0.6801`** | **`0.0527`** | **`0.5057`** | `0.2437` | **`+0.7570`** |
+| **v4.1 `neural_simplex_blend`** *(Qwen + Bi-v2 + CE-v1)* | **`0.8214`** | **`0.6837`** | `0.0631` | **`0.5089`** | — | **`+0.7657`** |
+
+> **Why Qwen2.5-3B jumped `+0.0691` ROC-AUC over v4.0:** A truncation audit revealed a median document length of **2,032 tokens** (`p90 = 3,170`) — meaning **99.9%** of pairs were truncated at 512 tokens. Fine-tuning `Qwen/Qwen2.5-3B-Instruct` via 4-bit NF4 QLoRA (`max_length=1024`, `r=16, alpha=32`, graded BCE + RankNet `0.25`) lifted `Good > No Fit` pairwise accuracy to **`84.25%`**, overall ordinal pairwise accuracy to **`74.25%`**, and `multimodal_ridge_compact` `netsol` correlation to **`+0.8051`** (`ECE 0.0439`). Production Streamlit Cloud stays lightweight using the distilled 22.7M CPU student (`resumeiq-minilm-reranker-v1`, **`+0.7002` Netsol ρ**).
 
 ### Meta-Ranker Comparison (`GroupKFold` OOF → Held-Out Test)
 We benchmarked a non-linear tree ranker against pure linear calibrators so production stays **Python 3.14 Streamlit-safe** and **100% additively explainable**:

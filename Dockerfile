@@ -29,8 +29,8 @@ ENV HOME=/home/user \
     PATH="/home/user/.local/bin:$PATH" \
     HF_HOME=/home/user/.cache/huggingface
 
-# Pre-cache default open-vocab NER, fine-tuned Bi-Encoder v2, and CPU Cross-Encoder
-RUN python -c "from gliner import GLiNER; from sentence_transformers import SentenceTransformer, CrossEncoder; GLiNER.from_pretrained('urchade/gliner_small-v2.1'); SentenceTransformer('ash-myth/resumeiq-bge-small-v2'); CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')"
+# Pre-cache default open-vocab NER, fine-tuned Bi-Encoder v2, and distilled CPU Cross-Encoder
+RUN python -c "from gliner import GLiNER; from sentence_transformers import SentenceTransformer, CrossEncoder; GLiNER.from_pretrained('urchade/gliner_small-v2.1'); SentenceTransformer('ash-myth/resumeiq-bge-small-v2'); CrossEncoder('ash-myth/resumeiq-minilm-reranker-v1')"
 
 EXPOSE 7860
 

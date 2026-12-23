@@ -1,0 +1,13 @@
+{
+  "id": "ashmitchatterjee/resumeiq-v4-1-deberta-v3-large-reranker",
+  "title": "ResumeIQ v4.1 DeBERTa-v3-large Reranker",
+  "code_file": "train_v4_1_deberta.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

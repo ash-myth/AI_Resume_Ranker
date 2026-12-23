@@ -1,0 +1,150 @@
+{
+  "pipeline_version": "4.1",
+  "models_loaded": [
+    "bge_small_v2",
+    "reranker_v1",
+    "qwen2_5_3b_qlora",
+    "bge_small_v2_chunk_max"
+  ],
+  "individual_models": {
+    "bge_small_v2": {
+      "name": "bge_small_v2",
+      "fit_roc_auc": 0.7137,
+      "fit_pr_auc": 0.5498,
+      "ece": 0.0699,
+      "ordinal_spearman_rho": 0.3374,
+      "ordinal_kendall_tau": 0.2614,
+      "val_roc_auc": 0.7068,
+      "val_ordinal_spearman_rho": 0.3358,
+      "platt_temp": 0.1693,
+      "platt_bias": -0.8541,
+      "netsol_spearman_rho": -0.0111
+    },
+    "reranker_v1": {
+      "name": "reranker_v1",
+      "fit_roc_auc": 0.7437,
+      "fit_pr_auc": 0.5944,
+      "ece": 0.044,
+      "ordinal_spearman_rho": 0.3863,
+      "ordinal_kendall_tau": 0.3026,
+      "val_roc_auc": 0.6947,
+      "val_ordinal_spearman_rho": 0.3279,
+      "platt_temp": 2.7996,
+      "platt_bias": -0.5252,
+      "netsol_spearman_rho": 0.5335
+    },
+    "qwen2_5_3b_qlora": {
+      "name": "qwen2_5_3b_qlora",
+      "fit_roc_auc": 0.8189,
+      "fit_pr_auc": 0.6801,
+      "ece": 0.0525,
+      "ordinal_spearman_rho": 0.5057,
+      "ordinal_kendall_tau": 0.3997,
+      "val_roc_auc": 0.7656,
+      "val_ordinal_spearman_rho": 0.4557,
+      "platt_temp": 0.9331,
+      "platt_bias": 0.4668,
+      "netsol_spearman_rho": 0.757
+    },
+    "bge_small_v2_chunk_max": {
+      "name": "bge_small_v2_chunk_max",
+      "fit_roc_auc": 0.7221,
+      "fit_pr_auc": 0.5431,
+      "ece": 0.0549,
+      "ordinal_spearman_rho": 0.3442,
+      "ordinal_kendall_tau": 0.269,
+      "val_roc_auc": 0.6948,
+      "val_ordinal_spearman_rho": 0.3252,
+      "platt_temp": 0.1329,
+      "platt_bias": -0.8604,
+      "netsol_spearman_rho": -0.0698
+    },
+    "tabular_lgb_5421": {
+      "name": "tabular_lgb_5421",
+      "fit_roc_auc": 0.6205,
+      "fit_pr_auc": 0.4237,
+      "ece": 0.0716,
+      "ordinal_spearman_rho": 0.1825,
+      "ordinal_kendall_tau": 0.1408,
+      "val_roc_auc": 0.6458,
+      "val_ordinal_spearman_rho": 0.2187,
+      "platt_temp": 0.2625,
+      "platt_bias": -0.5812,
+      "netsol_spearman_rho": 0.352
+    }
+  },
+  "ensembles": {
+    "neural_simplex_blend": {
+      "name": "neural_simplex_blend",
+      "fit_roc_auc": 0.8214,
+      "fit_pr_auc": 0.6837,
+      "ece": 0.0631,
+      "ordinal_spearman_rho": 0.5089,
+      "ordinal_kendall_tau": 0.4019,
+      "val_roc_auc": 0.7667,
+      "val_ordinal_spearman_rho": 0.4554,
+      "platt_temp": 0.1648,
+      "platt_bias": -0.4853,
+      "netsol_spearman_rho": 0.7657
+    },
+    "weights": {
+      "bge_small_v2": 0.1326,
+      "reranker_v1": 0.0041,
+      "qwen2_5_3b_qlora": 0.8283,
+      "bge_small_v2_chunk_max": 0.035
+    },
+    "neural_rank_avg": {
+      "name": "neural_rank_avg",
+      "fit_roc_auc": 0.8213,
+      "fit_pr_auc": 0.6761,
+      "ece": 0.0572,
+      "ordinal_spearman_rho": 0.5073,
+      "ordinal_kendall_tau": 0.4003,
+      "val_roc_auc": 0.7651,
+      "val_ordinal_spearman_rho": 0.4523,
+      "platt_temp": 0.2579,
+      "platt_bias": -0.711,
+      "netsol_spearman_rho": 0.7511
+    },
+    "multimodal_rank_blend": {
+      "name": "multimodal_rank_blend",
+      "fit_roc_auc": 0.821,
+      "fit_pr_auc": 0.657,
+      "ece": 0.0548,
+      "ordinal_spearman_rho": 0.5065,
+      "ordinal_kendall_tau": 0.3994,
+      "val_roc_auc": 0.7718,
+      "val_ordinal_spearman_rho": 0.4607,
+      "platt_temp": 0.2308,
+      "platt_bias": -0.6919,
+      "netsol_spearman_rho": 0.7631
+    },
+    "multimodal_tab_weight": 0.12,
+    "multimodal_ridge_compact": {
+      "name": "multimodal_ridge_compact",
+      "fit_roc_auc": 0.8193,
+      "fit_pr_auc": 0.6562,
+      "ece": 0.0439,
+      "ordinal_spearman_rho": 0.5053,
+      "ordinal_kendall_tau": 0.3986,
+      "val_roc_auc": 0.7161,
+      "val_ordinal_spearman_rho": 0.3817,
+      "platt_temp": 0.2277,
+      "platt_bias": -0.5165,
+      "netsol_spearman_rho": 0.8051
+    },
+    "multimodal_logistic_compact": {
+      "name": "multimodal_logistic_compact",
+      "fit_roc_auc": 0.8184,
+      "fit_pr_auc": 0.6565,
+      "ece": 0.0804,
+      "ordinal_spearman_rho": 0.5038,
+      "ordinal_kendall_tau": 0.3972,
+      "val_roc_auc": 0.6966,
+      "val_ordinal_spearman_rho": 0.3558,
+      "platt_temp": 0.3546,
+      "platt_bias": -0.5998,
+      "netsol_spearman_rho": 0.8035
+    }
+  }
+}

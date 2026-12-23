@@ -1,0 +1,51 @@
+{
+  "bi_v2_chunk_max": {
+    "name": "bi_v2_chunk_max",
+    "roc_auc": 0.7221,
+    "pr_auc": 0.5431,
+    "ord_rho": 0.3442,
+    "netsol_rho": -0.0698
+  },
+  "bi_v2_chunk_mean": {
+    "name": "bi_v2_chunk_mean",
+    "roc_auc": 0.7142,
+    "pr_auc": 0.5305,
+    "ord_rho": 0.3397,
+    "netsol_rho": -0.1611
+  },
+  "minilm_v1_chunk_blend": {
+    "name": "minilm_v1_chunk_blend",
+    "roc_auc": 0.7071,
+    "pr_auc": 0.5087,
+    "ord_rho": 0.3291,
+    "netsol_rho": 0.6885
+  },
+  "minilm_v1_chunk_mean": {
+    "name": "minilm_v1_chunk_mean",
+    "roc_auc": 0.7097,
+    "pr_auc": 0.5152,
+    "ord_rho": 0.3352,
+    "netsol_rho": 0.6848
+  },
+  "ce_v1_chunk_blend": {
+    "name": "ce_v1_chunk_blend",
+    "roc_auc": 0.7174,
+    "pr_auc": 0.5618,
+    "ord_rho": 0.3408,
+    "netsol_rho": 0.6167
+  },
+  "ce_v1_chunk_mean": {
+    "name": "ce_v1_chunk_mean",
+    "roc_auc": 0.7117,
+    "pr_auc": 0.551,
+    "ord_rho": 0.3334,
+    "netsol_rho": 0.6139
+  },
+  "combo_multichunk_3model": {
+    "name": "combo_multichunk_3model",
+    "roc_auc": 0.7398,
+    "pr_auc": 0.5579,
+    "ord_rho": 0.381,
+    "netsol_rho": 0.475
+  }
+}

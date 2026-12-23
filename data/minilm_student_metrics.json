@@ -1,0 +1,79 @@
+{
+  "model_key": "resumeiq_minilm_reranker_v1",
+  "base_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "teacher_models": [
+    "bge_small_v2",
+    "reranker_v1",
+    "qwen2_5_3b_qlora"
+  ],
+  "elapsed_seconds": 295.0,
+  "best_val": {
+    "epoch": 2,
+    "train_loss": 0.6501,
+    "val_roc_auc": 0.6981,
+    "val_ordinal_spearman": 0.3369,
+    "val_hard_ndcg5": 0.1709,
+    "val_composite": 0.4663
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.9492,
+      "val_roc_auc": 0.6509,
+      "val_ordinal_spearman": 0.2702,
+      "val_hard_ndcg5": 0.0759,
+      "val_composite": 0.4027
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.6501,
+      "val_roc_auc": 0.6981,
+      "val_ordinal_spearman": 0.3369,
+      "val_hard_ndcg5": 0.1709,
+      "val_composite": 0.4663
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.6001,
+      "val_roc_auc": 0.6986,
+      "val_ordinal_spearman": 0.3399,
+      "val_hard_ndcg5": 0.1477,
+      "val_composite": 0.4629
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.579,
+      "val_roc_auc": 0.6886,
+      "val_ordinal_spearman": 0.326,
+      "val_hard_ndcg5": 0.1482,
+      "val_composite": 0.4536
+    }
+  ],
+  "test": {
+    "fit_roc_auc": 0.7224,
+    "fit_pr_auc": 0.5342,
+    "good_vs_nofit_margin": 1.4981,
+    "ece": 0.0761,
+    "ordinal_spearman_rho": 0.3546,
+    "ordinal_kendall_tau": 0.2728,
+    "pairwise_acc": 0.6313,
+    "acc_good_gt_pot": 0.572,
+    "acc_pot_gt_no": 0.6476,
+    "acc_good_gt_no": 0.6741,
+    "netsol_spearman_rho": 0.5605,
+    "netsol_pearson_r": 0.5592,
+    "netsol_mae": 0.1577,
+    "hard_ndcg_at_5": 0.218,
+    "hard_ndcg_at_10": 0.3324,
+    "hard_mrr": 0.2295,
+    "hard_recall_at_3": 0.25,
+    "ranking_ndcg_at_5": 0.6676,
+    "ranking_mrr": 0.591,
+    "composite_score": 0.4928,
+    "calibration_temperature": 1.6906,
+    "calibration_bias": -0.498,
+    "test_binary_pairs": 1315,
+    "test_3class_pairs": 1759,
+    "netsol_val_pairs": 153
+  }
+}

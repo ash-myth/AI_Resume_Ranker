@@ -20,14 +20,16 @@ def _load_cross_encoder(model_name: str, device: str, use_fp16: bool):
     kwargs = {"activation_fn": torch.nn.Identity()}
     if device == "cuda" and use_fp16:
         kwargs["model_kwargs"] = {"torch_dtype": torch.float16}
-    for candidate_name in (model_name, "BAAI/bge-reranker-base"):
+    fallback_name = "cross-encoder/ms-marco-MiniLM-L-6-v2" if "minilm" in model_name.lower() else "BAAI/bge-reranker-base"
+    candidates = (model_name, fallback_name) if model_name != fallback_name else (model_name,)
+    for candidate_name in candidates:
         try:
             model = CrossEncoder(candidate_name, device=device, max_length=512, **kwargs)
             logger.info("Loaded Cross-Encoder %s on %s", candidate_name, device)
             return model, candidate_name
         except Exception as exc:
             logger.warning("Could not load Cross-Encoder %s (%s); trying fallback...", candidate_name, exc)
-    raise RuntimeError(f"Failed to load Cross-Encoder {model_name} or fallback BAAI/bge-reranker-base")
+    raise RuntimeError(f"Failed to load Cross-Encoder {model_name} or fallback {fallback_name}")
 
 
 def _build_candidate_passages(resume: ParsedResume) -> list[tuple[str, float]]:
@@ -119,6 +121,9 @@ class NeuralReranker:
         if "resumeiq-reranker-v1" in low_name:
             # Platt scaling fit strictly on held-out JD-grouped validation split (ECE = 0.0440)
             bias, temp = -0.5253, 2.7998
+        elif "resumeiq-minilm-reranker-v1" in low_name:
+            # Platt scaling fit strictly on held-out JD-grouped validation split (ECE = 0.0747)
+            bias, temp = -0.2071, 1.4930
         elif "bge" in low_name:
             bias, temp = 2.0, 2.2
         else:
